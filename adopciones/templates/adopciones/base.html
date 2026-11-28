@@ -13,44 +13,92 @@
     } } }
   </script>
 </head>
-<body class="bg-[#F7F7F8] text-slate-800 font-sans antialiased">
+<body class="bg-[#F7F7F8] text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
 <nav class="sticky top-0 z-50 bg-guinda text-white shadow">
   <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
     <a href="{% url 'home' %}" class="font-titulo font-extrabold text-xl tracking-tight">🐾 Adopta Huellas</a>
 
-    <div class="hidden md:flex items-center gap-8 font-titulo font-bold text-sm">
+    <div class="hidden lg:flex items-center gap-6 font-titulo font-bold text-sm">
       <a href="{% url 'home' %}#catalogo" class="hover:text-dorado">Adopción</a>
-      <a href="{% url 'home' %}#servicios" class="hover:text-dorado">Servicios</a>
-      <a href="{% url 'home' %}#como-funciona" class="hover:text-dorado">Cómo funciona</a>
+      {% if user.is_authenticated %}
+        {% if is_admin or is_shelter_admin %}
+          <a href="{% url 'dashboard' %}" class="hover:text-dorado">Dashboard</a>
+          <a href="{% url 'pet_list' %}" class="hover:text-dorado">Mascotas</a>
+          <a href="{% url 'shelter_requests' %}" class="hover:text-dorado">Solicitudes</a>
+        {% endif %}
+        {% if is_admin %}
+          <a href="{% url 'user_list' %}" class="hover:text-dorado">Usuarios</a>
+        {% endif %}
+        {% if user.role == 'ADOPTER' %}
+          <a href="{% url 'my_requests' %}" class="hover:text-dorado">Mis solicitudes</a>
+        {% endif %}
+      {% endif %}
       <a href="#contacto" class="hover:text-dorado">Contacto</a>
     </div>
 
-    <div class="flex items-center gap-2 text-sm">
+    <div class="hidden lg:flex items-center gap-2 text-sm">
       {% if user.is_authenticated %}
-        {% if user.role == 'SHELTER_ADMIN' %}
-          <a href="{% url 'dashboard' %}" class="px-4 py-2 rounded-md border border-white/40 hover:bg-white/10">Dashboard</a>
-        {% endif %}
-                <a href="{% url 'my_requests' %}" class="px-4 py-2 rounded-md border border-white/40 hover:bg-white/10">Mis solicitudes</a>
-        <span class="hidden md:inline px-2">Hola, {{ user.username }}</span>
-        <a href="{% url 'logout' %}" class="px-4 py-2 rounded-md bg-white text-guinda font-bold">Salir</a>
+        <span class="px-2">{{ user.username }} <span class="text-white/60">· {{ user.get_role_display }}</span></span>
+        <form method="POST" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="px-4 py-2 rounded-md bg-white text-guinda font-bold">Salir</button>
+        </form>
       {% else %}
         <a href="{% url 'login' %}" class="px-4 py-2 rounded-md border border-white/40 hover:bg-white/10">Iniciar Sesión</a>
         <a href="{% url 'register' %}" class="px-4 py-2 rounded-md bg-white text-guinda font-bold">Registrarse</a>
+      {% endif %}
+    </div>
+
+    <button id="menu-btn" type="button" class="lg:hidden p-2 rounded-md hover:bg-white/10" aria-label="Abrir menú" aria-expanded="false">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+
+  <div id="mobile-menu" class="hidden lg:hidden border-t border-white/20 px-6 pb-4">
+    <div class="flex flex-col gap-1 pt-3 font-semibold text-sm">
+      <a href="{% url 'home' %}#catalogo" class="py-2">Adopción</a>
+      {% if user.is_authenticated %}
+        {% if is_admin or is_shelter_admin %}
+          <a href="{% url 'dashboard' %}" class="py-2">Dashboard</a>
+          <a href="{% url 'pet_list' %}" class="py-2">Mascotas</a>
+          <a href="{% url 'shelter_requests' %}" class="py-2">Solicitudes</a>
+        {% endif %}
+        {% if is_admin %}
+          <a href="{% url 'user_list' %}" class="py-2">Usuarios</a>
+        {% endif %}
+        {% if user.role == 'ADOPTER' %}
+          <a href="{% url 'my_requests' %}" class="py-2">Mis solicitudes</a>
+        {% endif %}
+        <p class="py-2 text-white/70">{{ user.username }} · {{ user.get_role_display }}</p>
+        <form method="POST" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="w-full mt-1 px-4 py-2 rounded-md bg-white text-guinda font-bold">Salir</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}" class="py-2">Iniciar Sesión</a>
+        <a href="{% url 'register' %}" class="mt-1 px-4 py-2 rounded-md bg-white text-guinda font-bold text-center">Registrarse</a>
       {% endif %}
     </div>
   </div>
 </nav>
 
 {% if messages %}
-  <div class="max-w-7xl mx-auto px-6 mt-4 space-y-2">
+  <div class="max-w-7xl mx-auto w-full px-6 mt-4 space-y-2">
     {% for message in messages %}
-      <div class="rounded-lg bg-guinda-light text-guinda px-4 py-3 text-sm font-medium">{{ message }}</div>
+      <div class="flex items-start justify-between gap-4 rounded-lg px-4 py-3 text-sm font-medium border
+        {% if message.tags == 'success' %}bg-green-50 text-green-800 border-green-200
+        {% elif message.tags == 'error' %}bg-red-50 text-red-800 border-red-200
+        {% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200
+        {% else %}bg-guinda-light text-guinda border-guinda/20{% endif %}" role="alert">
+        <span>{{ message }}</span>
+        <button type="button" onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100" aria-label="Cerrar">&times;</button>
+      </div>
     {% endfor %}
   </div>
 {% endif %}
 
-<main>{% block content %}{% endblock %}</main>
+<main class="flex-1">{% block content %}{% endblock %}</main>
 
 <footer id="contacto" class="bg-guinda-dark text-white/80 mt-20">
   <div class="max-w-7xl mx-auto px-6 py-10 grid md:grid-cols-3 gap-6 text-sm">
@@ -62,5 +110,14 @@
          <p class="mt-2">Tus datos solo se usan para el proceso de adopción.</p></div>
   </div>
 </footer>
+
+<script>
+  const menuBtn = document.getElementById('menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  menuBtn.addEventListener('click', () => {
+    const open = mobileMenu.classList.toggle('hidden') === false;
+    menuBtn.setAttribute('aria-expanded', open);
+  });
+</script>
 </body>
 </html>
