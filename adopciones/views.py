@@ -1,9 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, authenticate, logout
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import HttpResponseForbidden
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 from .forms import RegisterForm
 from .models import Pet, Species
 from .models import AdoptionRequest
@@ -76,6 +78,7 @@ def register(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
+            messages.success(request, f'¡Bienvenido, {user.username}! Tu cuenta fue creada.')
             return redirect('home')
     else:
         form = RegisterForm()
@@ -97,7 +100,11 @@ def login_view(request):
 
         if user:
             login(request, user)
-            return redirect(request.GET.get('next') or 'home')
+            messages.success(request, f'Sesión iniciada como {user.username}.')
+            next_url = request.GET.get('next')
+            if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}):
+                return redirect(next_url)
+            return redirect('home')
 
         error = 'Usuario o contraseña incorrectos'
 
@@ -107,31 +114,11 @@ def login_view(request):
 # =========================
 # 🚪 Logout
 # =========================
+@require_POST  # cerrar sesión solo por POST (con csrf_token)
 def logout_view(request):
     logout(request)
+    messages.info(request, 'Cerraste sesión correctamente.')
     return redirect('home')
-
-
-# =========================
-# 📊 Dashboard (solo refugios)
-# =========================
-@login_required
-def dashboard(request):
-    if request.user.role != 'SHELTER_ADMIN' or not request.user.shelter:
-        return HttpResponseForbidden("Solo administradores de refugio")
-
-    pets = Pet.objects.filter(
-        shelter=request.user.shelter
-    ).select_related('species', 'breed')
-
-    requests = AdoptionRequest.objects.filter(
-        pet__shelter=request.user.shelter
-    ).select_related('user', 'pet').order_by('-request_date')
-
-    return render(request, 'adopciones/dashboard.html', {
-        'pets': pets,
-        'requests': requests
-    })
 
 
 # =========================
