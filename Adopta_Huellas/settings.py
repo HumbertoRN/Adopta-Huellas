@@ -19,7 +19,6 @@ TIME_ZONE = 'America/Tijuana'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Tamaño máximo de imagen subida (5 MB) - lo usa la validación de PetForm
 MAX_UPLOAD_SIZE = 5 * 1024 * 1024
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
