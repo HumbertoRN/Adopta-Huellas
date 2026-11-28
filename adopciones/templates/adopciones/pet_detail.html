@@ -45,6 +45,23 @@
                 <p>{{ pet.shelter.address }}</p>
                 <p>{{ pet.shelter.phone|default:'' }} {{ pet.shelter.email|default:'' }}</p>
             </div>
+
+            <!-- Botón de adopción (Sprint 3) -->
+            <div class="mt-8">
+                {% if pet.adoption_status != 'AVAILABLE' %}
+                    <p class="px-4 py-3 rounded-lg bg-slate-100 text-slate-600 text-center font-semibold">Esta mascota ya no está disponible</p>
+                {% elif not user.is_authenticated %}
+                    <a href="{% url 'login' %}?next={% url 'request_create' pet.id %}"
+                       class="block text-center px-6 py-3 bg-guinda hover:bg-guinda-dark text-white font-semibold rounded-lg">
+                        Inicia sesión para adoptar
+                    </a>
+                {% elif user.role == 'ADOPTER' %}
+                    <a href="{% url 'request_create' pet.id %}"
+                       class="block text-center px-6 py-3 bg-guinda hover:bg-guinda-dark text-white font-semibold rounded-lg">
+                        Quiero adoptar a {{ pet.name }}
+                    </a>
+                {% endif %}
+            </div>
         </div>
     </div>
 </div>
