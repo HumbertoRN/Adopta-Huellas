@@ -1,5 +1,5 @@
 from django.urls import include, path
-from . import views, views_dashboard
+from . import views, views_dashboard, views_tienda
 
 urlpatterns = [
     path('', views.home, name='home'),
@@ -23,4 +23,8 @@ urlpatterns = [
     path('', include('adopciones.urls_requests')),
 
     path('', include('adopciones.urls_catalog')),
+
+    # Sprint 4: tienda (Alexis)
+    path('tienda/', views_tienda.product_list, name='product_list'),
+    path('tienda/<uuid:pk>/agregar/', views_tienda.add_to_cart, name='add_to_cart'),
 ]
