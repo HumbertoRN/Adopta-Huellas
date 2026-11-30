@@ -1,0 +1,63 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from .models import Carrito, ItemCarrito, Producto
+
+
+# ========== TIENDA (Alexis) ==========
+
+def _volver(request):
+    destino = request.POST.get('next', '')
+    if destino and url_has_allowed_host_and_scheme(destino, {request.get_host()}):
+        return redirect(destino)
+    return redirect('product_list')
+
+
+def product_list(request):
+    productos = Producto.objects.filter(disponible=True)
+
+    q = request.GET.get('q', '').strip()
+    categoria = request.GET.get('categoria', '')
+    if q:
+        productos = productos.filter(Q(nombre__icontains=q) | Q(descripcion__icontains=q))
+    if categoria:
+        productos = productos.filter(categoria=categoria)
+
+    return render(request, 'adopciones/tienda/productos.html', {
+        'productos': productos,
+        'categorias': Producto.CATEGORIA_CHOICES,
+    })
+
+
+@login_required
+@require_POST
+def add_to_cart(request, pk):
+    producto = get_object_or_404(Producto, pk=pk)
+
+    if not producto.se_puede_comprar:
+        messages.error(request, f'"{producto.nombre}" no está disponible por el momento.')
+        return _volver(request)
+
+    carrito, _ = Carrito.objects.get_or_create(usuario=request.user)
+
+    with transaction.atomic():
+        item, creado = ItemCarrito.objects.select_for_update().get_or_create(
+            carrito=carrito,
+            producto=producto,
+            defaults={'cantidad': 1, 'precio_unitario': producto.precio},
+        )
+        if not creado:
+            if item.cantidad + 1 > producto.existencias:
+                messages.warning(request, f'Ya tienes las {producto.existencias} piezas disponibles de "{producto.nombre}" en tu carrito.')
+                return _volver(request)
+            item.cantidad += 1
+            item.save(update_fields=['cantidad'])
+
+    messages.success(request, f'"{producto.nombre}" se agregó a tu carrito.')
+    return _volver(request)
