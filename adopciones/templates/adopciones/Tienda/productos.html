@@ -1,0 +1,71 @@
+{% extends 'adopciones/base.html' %}
+
+{% block title %}Tienda | Adopta Huellas{% endblock %}
+
+{% block content %}
+<section class="bg-guinda text-white">
+  <div class="max-w-7xl mx-auto px-6 py-12">
+    <h1 class="font-titulo font-extrabold text-4xl tracking-tight">Tienda para tu mascota</h1>
+    <p class="mt-2 text-white/80 max-w-xl">Alimento, juguetes y accesorios. Lo que compras ayuda a los refugios.</p>
+  </div>
+</section>
+
+<div class="max-w-7xl mx-auto px-6 py-10">
+
+  <form method="GET" class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-10">
+    <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Buscar producto"
+           class="md:col-span-6 px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-guinda">
+    <select name="categoria" class="md:col-span-4 px-4 py-3 border border-slate-300 rounded-lg">
+      <option value="">Todas las categorías</option>
+      {% for value, label in categorias %}
+        <option value="{{ value }}" {% if request.GET.categoria == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="md:col-span-2 bg-guinda hover:bg-guinda-dark text-white font-bold py-3 rounded-lg">Buscar</button>
+  </form>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    {% for p in productos %}
+      <div class="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="aspect-square bg-guinda-light flex items-center justify-center">
+          {% if p.imagen %}
+            <img src="{{ p.imagen.url }}" alt="{{ p.nombre }}" class="w-full h-full object-cover">
+          {% else %}
+            <span class="text-6xl">🛍️</span>
+          {% endif %}
+        </div>
+        <div class="flex flex-col flex-grow p-5">
+          <span class="self-start px-3 py-1 bg-guinda-light text-guinda text-xs font-bold uppercase rounded-full">{{ p.get_categoria_display }}</span>
+          <h3 class="mt-3 text-lg font-bold text-slate-800">{{ p.nombre }}</h3>
+          <p class="mt-1 text-sm text-slate-500 flex-grow">{{ p.descripcion|truncatechars:80 }}</p>
+          <div class="mt-4 flex items-end justify-between">
+            <p class="font-titulo text-2xl font-extrabold text-guinda">${{ p.precio }}</p>
+            <p class="text-xs {% if p.existencias %}text-slate-500{% else %}text-red-600 font-semibold{% endif %}">
+              {% if p.existencias %}{{ p.existencias }} disponibles{% else %}Agotado{% endif %}
+            </p>
+          </div>
+
+          {% if not p.se_puede_comprar %}
+            <button disabled class="mt-4 w-full py-2.5 rounded-lg bg-slate-200 text-slate-500 font-semibold cursor-not-allowed">Agotado</button>
+          {% elif user.is_authenticated %}
+            <form method="POST" action="{% url 'add_to_cart' p.id %}" class="mt-4">
+              {% csrf_token %}
+              <button class="w-full py-2.5 rounded-lg bg-guinda hover:bg-guinda-dark text-white font-semibold">Agregar al carrito</button>
+            </form>
+          {% else %}
+            <a href="{% url 'login' %}?next={% url 'product_list' %}" class="mt-4 block text-center py-2.5 rounded-lg border border-guinda text-guinda font-semibold hover:bg-guinda-light">
+              Inicia sesión para comprar
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-span-full text-center py-20 bg-white rounded-2xl border border-dashed border-slate-300">
+        <p class="text-5xl mb-3">🛍️</p>
+        <h3 class="text-xl font-bold text-slate-700">No hay productos que coincidan</h3>
+        <p class="text-slate-500">Prueba con otra búsqueda o categoría.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
