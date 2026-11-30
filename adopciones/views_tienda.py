@@ -61,3 +61,63 @@ def add_to_cart(request, pk):
 
     messages.success(request, f'"{producto.nombre}" se agregó a tu carrito.')
     return _volver(request)
+
+
+# ========== CARRITO (Lara) ==========
+
+def _item_del_usuario(request, pk):
+    item = get_object_or_404(ItemCarrito.objects.select_related('carrito', 'producto'), pk=pk)
+    if item.carrito.usuario_id != request.user.id:
+        raise PermissionDenied('Este producto pertenece al carrito de otro usuario.')
+    return item
+
+
+@login_required
+def cart_detail(request):
+    carrito, _ = Carrito.objects.get_or_create(usuario=request.user)
+    items = list(carrito.items.select_related('producto'))
+    total = sum((item.subtotal for item in items), 0)
+    return render(request, 'adopciones/carrito/carrito.html', {
+        'items': items,
+        'subtotal_general': total,
+        'total': total,
+        'cantidad_productos': sum(item.cantidad for item in items),
+    })
+
+
+@login_required
+@require_POST
+def update_quantity(request, pk):
+    item = _item_del_usuario(request, pk)
+    accion = request.POST.get('accion')
+
+    if accion == 'sumar':
+        nueva = item.cantidad + 1
+    elif accion == 'restar':
+        nueva = item.cantidad - 1
+    else:
+        try:
+            nueva = int(request.POST.get('cantidad', ''))
+        except ValueError:
+            messages.error(request, 'Escribe una cantidad válida.')
+            return redirect('cart_detail')
+
+    if nueva < 1:
+        messages.error(request, 'La cantidad debe ser mayor que cero. Si ya no lo quieres, usa el botón Eliminar.')
+    elif nueva > item.producto.existencias:
+        messages.error(request, f'Solo hay {item.producto.existencias} piezas disponibles de "{item.producto.nombre}".')
+    else:
+        item.cantidad = nueva
+        item.save(update_fields=['cantidad'])
+        messages.success(request, f'Cantidad de "{item.producto.nombre}" actualizada a {nueva}.')
+    return redirect('cart_detail')
+
+
+@login_required
+@require_POST
+def remove_item(request, pk):
+    item = _item_del_usuario(request, pk)
+    nombre = item.producto.nombre
+    item.delete()
+    messages.success(request, f'"{nombre}" se eliminó de tu carrito.')
+    return redirect('cart_detail')

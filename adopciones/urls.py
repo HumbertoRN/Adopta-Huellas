@@ -27,4 +27,9 @@ urlpatterns = [
     # Sprint 4: tienda (Alexis)
     path('tienda/', views_tienda.product_list, name='product_list'),
     path('tienda/<uuid:pk>/agregar/', views_tienda.add_to_cart, name='add_to_cart'),
+
+    # Sprint 4: carrito (Lara)
+    path('carrito/', views_tienda.cart_detail, name='cart_detail'),
+    path('carrito/<uuid:pk>/cantidad/', views_tienda.update_quantity, name='cart_update'),
+    path('carrito/<uuid:pk>/eliminar/', views_tienda.remove_item, name='cart_remove'),
 ]
