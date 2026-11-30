@@ -87,3 +87,33 @@ class BreedAdmin(admin.ModelAdmin):
     list_display = ('name', 'species', 'id')
     list_filter = ('species',)
     search_fields = ('name',)
+
+# PRODUCTO
+from .models import Producto
+
+@admin.register(Producto)
+class ProductoAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'categoria', 'precio', 'existencias', 'disponible')
+    list_editable = ('precio', 'existencias', 'disponible')
+    list_filter = ('categoria', 'disponible')
+    search_fields = ('nombre',)
+
+# CARRITO E ITEM_CARRITO
+from .models import Carrito, ItemCarrito
+
+class ItemCarritoInline(admin.TabularInline):
+    model = ItemCarrito
+    extra = 0
+    fields = ('producto', 'cantidad', 'precio_unitario', 'subtotal')
+    readonly_fields = ('subtotal',)
+
+@admin.register(Carrito)
+class CarritoAdmin(admin.ModelAdmin):
+    list_display = ('usuario', 'cantidad_productos', 'total', 'updated_at')
+    search_fields = ('usuario__username',)
+    inlines = [ItemCarritoInline]
+
+@admin.register(ItemCarrito)
+class ItemCarritoAdmin(admin.ModelAdmin):
+    list_display = ('carrito', 'producto', 'cantidad', 'precio_unitario', 'subtotal', 'added_at')
+    search_fields = ('carrito__usuario__username', 'producto__nombre')
