@@ -1,14 +1,3 @@
-"""
-Control de acceso por roles (Sprint 3).
-
-Roles del modelo User:
-  - ADMIN          -> administra todo el sistema (también un superusuario)
-  - SHELTER_ADMIN  -> administra SOLO las mascotas y solicitudes de su refugio
-  - ADOPTER        -> consulta el catálogo y hace solicitudes de adopción
-
-Los permisos se validan aquí, en el servidor. Ocultar botones en la
-plantilla no basta: cada vista protegida usa estos decoradores/funciones.
-"""
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
@@ -28,8 +17,7 @@ def is_shelter_admin(user):
 
 
 def role_required(*roles):
-    """Permite la vista solo a usuarios con alguno de los roles dados.
-    El ADMIN siempre tiene acceso. Si no hay sesión, manda al login."""
+    # El admin siempre puede pasar
     def decorator(view_func):
         @wraps(view_func)
         @login_required
@@ -50,7 +38,6 @@ admin_required = role_required(ADMIN)
 
 
 def can_manage_pet(user, pet):
-    """ADMIN: cualquier mascota. SHELTER_ADMIN: solo las de su refugio."""
     return is_admin(user) or (is_shelter_admin(user) and pet.shelter_id == user.shelter_id)
 
 

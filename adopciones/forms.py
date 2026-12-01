@@ -4,9 +4,33 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 
-from .form_mixins import StyledFormMixin
-from .models import Pet, User
+from .models import AdoptionRequest, Breed, Pet, Shelter, Species, User
 from .permissions import is_admin
+
+
+# ===== Estilos =====
+
+INPUT_CLASSES = (
+    'w-full px-4 py-2 border border-slate-300 rounded-md bg-white '
+    'focus:outline-none focus:ring-2 focus:ring-guinda'
+)
+CHECKBOX_CLASSES = 'h-4 w-4 accent-[#7A1131]'
+
+
+class StyledFormMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            widget = field.widget
+            if isinstance(widget, forms.CheckboxInput):
+                widget.attrs['class'] = CHECKBOX_CLASSES
+            else:
+                widget.attrs['class'] = f"{widget.attrs.get('class', '')} {INPUT_CLASSES}".strip()
+            if isinstance(widget, forms.Textarea):
+                widget.attrs.setdefault('rows', 4)
+
+
+# ===== Registro y mascotas =====
 
 PHONE_RE = re.compile(r'^\+?[\d\s-]{10,15}$')
 NAME_RE = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$")
@@ -66,7 +90,7 @@ class PetForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # Solo el ADMIN elige refugio; el admin de refugio siempre usa el suyo
+        # Solo el admin general puede elegir el refugio
         if user is not None and not is_admin(user):
             self.fields.pop('shelter')
 
@@ -96,4 +120,110 @@ class PetForm(StyledFormMixin, forms.ModelForm):
         breed = cleaned.get('breed')
         if species and breed and breed.species_id != species.id:
             self.add_error('breed', f'La raza "{breed.name}" no pertenece a la especie {species.name}.')
+        return cleaned
+
+
+# ===== Solicitudes =====
+
+class AdoptionRequestForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = AdoptionRequest
+        fields = ['message']
+        labels = {'message': '¿Por qué quieres adoptar a esta mascota?'}
+        widgets = {
+            'message': forms.Textarea(attrs={
+                'placeholder': 'Cuéntanos sobre tu hogar, tu experiencia con mascotas y tu disponibilidad.',
+                'maxlength': 1000,
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['message'].required = True
+
+    def clean_message(self):
+        message = (self.cleaned_data.get('message') or '').strip()
+        if len(message) < 20:
+            raise forms.ValidationError('Escribe al menos 20 caracteres para que el refugio te conozca.')
+        if len(message) > 1000:
+            raise forms.ValidationError('El mensaje no puede pasar de 1000 caracteres.')
+        return message
+
+
+# ===== Catálogos =====
+
+class ShelterForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Shelter
+        fields = ['name', 'address', 'phone', 'email', 'description']
+        labels = {
+            'name': 'Nombre del refugio', 'address': 'Dirección', 'phone': 'Teléfono',
+            'email': 'Correo', 'description': 'Descripción',
+        }
+        widgets = {'description': forms.Textarea()}
+
+    def clean_name(self):
+        name = self.cleaned_data['name'].strip()
+        if len(name) < 3:
+            raise forms.ValidationError('El nombre debe tener al menos 3 caracteres.')
+        qs = Shelter.objects.filter(name__iexact=name).exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('Ya existe un refugio con ese nombre.')
+        return name
+
+    def clean_address(self):
+        address = self.cleaned_data['address'].strip()
+        if len(address) < 10:
+            raise forms.ValidationError('Escribe una dirección completa (mínimo 10 caracteres).')
+        return address
+
+    def clean_phone(self):
+        return validate_phone((self.cleaned_data.get('phone') or '').strip())
+
+
+class SpeciesForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Species
+        fields = ['name']
+        labels = {'name': 'Nombre de la especie'}
+
+    def clean_name(self):
+        name = self.cleaned_data['name'].strip().capitalize()
+        if len(name) < 2:
+            raise forms.ValidationError('Nombre demasiado corto.')
+        if Species.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Esa especie ya existe.')
+        return name
+
+
+class BreedForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Breed
+        fields = ['species', 'name']
+        labels = {'species': 'Especie', 'name': 'Nombre de la raza'}
+
+    def clean(self):
+        cleaned = super().clean()
+        species, name = cleaned.get('species'), (cleaned.get('name') or '').strip()
+        if len(name) < 2:
+            self.add_error('name', 'Nombre demasiado corto.')
+        elif species and Breed.objects.filter(species=species, name__iexact=name).exclude(pk=self.instance.pk).exists():
+            self.add_error('name', f'La raza "{name}" ya existe para {species.name}.')
+        cleaned['name'] = name
+        return cleaned
+
+
+class UserRoleForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ['role', 'shelter', 'is_active']
+        labels = {'role': 'Rol', 'shelter': 'Refugio (solo para admin de refugio)', 'is_active': 'Cuenta activa'}
+
+    def clean(self):
+        cleaned = super().clean()
+        role, shelter = cleaned.get('role'), cleaned.get('shelter')
+        if role == 'SHELTER_ADMIN' and not shelter:
+            self.add_error('shelter', 'Un administrador de refugio necesita un refugio asignado.')
+        if role != 'SHELTER_ADMIN':
+            cleaned['shelter'] = None
         return cleaned

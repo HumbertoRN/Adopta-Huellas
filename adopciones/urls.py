@@ -1,26 +1,44 @@
-from django.urls import include, path
-from . import views, views_dashboard
+from django.urls import path
+
+from . import views
 
 urlpatterns = [
+    # Público y login
     path('', views.home, name='home'),
     path('register/', views.register, name='register'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
-
-    # Mascotas (catálogo público)
     path('pets/<uuid:pk>/', views.pet_detail, name='pet_detail'),
 
-    # Dashboard
-    path('dashboard/', views_dashboard.dashboard, name='dashboard'),
-
-    # Solicitudes del usuario
+    # Solicitudes del adoptante
+    path('pets/<uuid:pet_id>/adopt/', views.request_create, name='request_create'),
     path('my-requests/', views.my_requests, name='my_requests'),
+    path('my-requests/<uuid:pk>/edit/', views.request_update, name='request_update'),
+    path('my-requests/<uuid:pk>/cancel/', views.request_cancel, name='request_cancel'),
 
-    
-    path('', include('adopciones.urls_pets')),
+    # Panel
+    path('dashboard/', views.dashboard, name='dashboard'),
 
-   
-    path('', include('adopciones.urls_requests')),
+    # Mascotas
+    path('manage/pets/', views.pet_list, name='pet_list'),
+    path('manage/pets/new/', views.pet_create, name='pet_create'),
+    path('manage/pets/<uuid:pk>/edit/', views.pet_update, name='pet_update'),
+    path('manage/pets/<uuid:pk>/delete/', views.pet_delete, name='pet_delete'),
 
-    path('', include('adopciones.urls_catalog')),
+    # Solicitudes
+    path('manage/requests/', views.shelter_requests, name='shelter_requests'),
+    path('manage/requests/<uuid:pk>/approve/', views.request_approve, name='request_approve'),
+    path('manage/requests/<uuid:pk>/reject/', views.request_reject, name='request_reject'),
+    path('manage/requests/<uuid:pk>/delete/', views.request_delete, name='request_delete'),
+
+    # Usuarios
+    path('manage/users/', views.user_list, name='user_list'),
+    path('manage/users/<uuid:pk>/edit/', views.user_update, name='user_update'),
+    path('manage/users/<uuid:pk>/delete/', views.user_delete, name='user_delete'),
+
+    # Refugios, especies y razas (van al final por el <str:kind>)
+    path('manage/<str:kind>/', views.catalog_list, name='catalog_list'),
+    path('manage/<str:kind>/new/', views.catalog_create, name='catalog_create'),
+    path('manage/<str:kind>/<uuid:pk>/edit/', views.catalog_update, name='catalog_update'),
+    path('manage/<str:kind>/<uuid:pk>/delete/', views.catalog_delete, name='catalog_delete'),
 ]
