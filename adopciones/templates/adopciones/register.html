@@ -1,25 +1,25 @@
 {% extends 'adopciones/base.html' %}
 
-{% block title %}Registro | Adopta Huellas{% endblock %}
+{% block title %}Crear cuenta | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto mt-12 px-6">
-  <div class="p-8 bg-white border border-slate-200 rounded-2xl shadow-md">
+<div class="contenedor py-12">
+  <div class="max-w-2xl mx-auto">
+    <div class="text-center">
+      <h1 class="titulo-pagina">Crear cuenta</h1>
+      <p class="subtitulo-pagina">Con tu cuenta puedes enviar solicitudes de adopción y comprar en la tienda.</p>
+    </div>
 
-    <h2 class="font-titulo text-2xl font-extrabold text-guinda mb-6 text-center">Crear cuenta</h2>
+    <div class="mt-8 tarjeta p-6 sm:p-8">
+      <form method="POST" novalidate>
+        {% csrf_token %}
+        {% include 'adopciones/includes/form_fields.html' with form=form %}
+        <button type="submit" class="btn-primario w-full mt-8 py-3">Crear cuenta</button>
+      </form>
+    </div>
 
-    <form method="POST" novalidate>
-      {% csrf_token %}
-      {% include 'adopciones/includes/form_fields.html' with form=form %}
-
-      <button type="submit"
-              class="w-full mt-8 bg-guinda hover:bg-guinda-dark text-white font-semibold py-2.5 px-4 rounded-md transition-colors">
-        Registrarse
-      </button>
-    </form>
-
-    <p class="mt-6 text-sm text-center text-slate-500">
-      ¿Ya tienes cuenta? <a href="{% url 'login' %}" class="text-guinda font-semibold hover:underline">Inicia sesión</a>
+    <p class="mt-6 text-sm text-center text-stone-500">
+      ¿Ya tienes cuenta? <a href="{% url 'login' %}" class="enlace">Inicia sesión</a>
     </p>
   </div>
 </div>

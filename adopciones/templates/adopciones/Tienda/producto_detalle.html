@@ -3,64 +3,71 @@
 {% block title %}{{ producto.nombre }} | Tienda Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto px-6 py-10">
-  <a href="{% url 'product_list' %}" class="text-sm text-guinda font-semibold hover:underline">&larr; Volver a la tienda</a>
+<div class="contenedor max-w-6xl py-10">
+  <a href="{% url 'product_list' %}" class="volver">
+    {% include 'adopciones/includes/icono.html' with nombre='atras' clase='w-4 h-4' %} Volver a la tienda
+  </a>
 
-  <div class="mt-6 grid md:grid-cols-2 gap-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-    <div class="aspect-square bg-guinda-light flex items-center justify-center">
+  <div class="mt-6 grid md:grid-cols-2 gap-8 lg:gap-12 items-start">
+    <div class="aspect-square rounded-3xl overflow-hidden bg-stone-100 flex items-center justify-center">
       {% if producto.imagen %}
         <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}" class="w-full h-full object-cover">
       {% else %}
-        <span class="text-8xl">🛍️</span>
+        <span class="text-stone-300">{% include 'adopciones/includes/icono.html' with nombre='bolsa' clase='w-24 h-24' %}</span>
       {% endif %}
     </div>
 
-    <div class="p-8 flex flex-col">
-      <span class="self-start px-3 py-1 bg-guinda-light text-guinda text-xs font-bold uppercase rounded-full">{{ producto.get_categoria_display }}</span>
-      <h1 class="mt-3 font-titulo font-extrabold text-3xl text-slate-800">{{ producto.nombre }}</h1>
+    <div class="flex flex-col">
+      <p class="text-sm font-semibold uppercase tracking-wide text-guinda">{{ producto.get_categoria_display }}</p>
+      <h1 class="mt-2 font-titulo font-extrabold text-3xl sm:text-4xl tracking-tight text-stone-900">{{ producto.nombre }}</h1>
       <p class="mt-4 font-titulo text-4xl font-extrabold text-guinda">${{ producto.precio }}</p>
-      <p class="mt-4 text-slate-600 leading-relaxed">{{ producto.descripcion }}</p>
 
-      <dl class="mt-6 text-sm divide-y divide-slate-100">
-        <div class="flex justify-between py-2"><dt class="font-semibold text-slate-500">Existencias</dt>
-          <dd class="{% if not producto.existencias %}text-red-600 font-semibold{% endif %}">{% if producto.existencias %}{{ producto.existencias }} piezas{% else %}Agotado{% endif %}</dd></div>
-        {% if en_carrito %}
-        <div class="flex justify-between py-2"><dt class="font-semibold text-slate-500">En tu carrito</dt><dd>{{ en_carrito }}</dd></div>
+      <p class="mt-3 text-sm">
+        {% if producto.existencias %}
+          <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>{{ producto.existencias }} piezas disponibles</span>
+        {% else %}
+          <span class="inline-flex items-center gap-1.5 text-red-600 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Agotado</span>
         {% endif %}
-      </dl>
+        {% if en_carrito %}<span class="text-stone-400"> · </span><span class="text-stone-600">{{ en_carrito }} en tu carrito</span>{% endif %}
+      </p>
 
-      <div class="mt-auto pt-8">
+      {% if producto.descripcion %}
+        <p class="mt-6 text-stone-600 leading-relaxed whitespace-pre-line">{{ producto.descripcion }}</p>
+      {% endif %}
+
+      <div class="mt-8 pt-6 border-t border-stone-200">
         {% if not producto.se_puede_comprar %}
-          <button disabled class="w-full py-3 rounded-lg bg-slate-200 text-slate-500 font-semibold cursor-not-allowed">Agotado</button>
+          <button disabled class="btn w-full py-3 bg-stone-100 text-stone-400">Agotado</button>
         {% elif user.is_authenticated %}
           <form method="POST" action="{% url 'add_to_cart' producto.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.path }}">
-            <button class="w-full py-3 rounded-lg bg-guinda hover:bg-guinda-dark text-white font-semibold">Agregar al carrito</button>
+            <button class="btn-primario w-full py-3 text-base">
+              {% include 'adopciones/includes/icono.html' with nombre='carrito' clase='w-5 h-5' %} Agregar al carrito
+            </button>
           </form>
           {% if en_carrito %}
-            <a href="{% url 'cart_detail' %}" class="mt-3 block text-center text-sm font-semibold text-guinda hover:underline">Ver mi carrito</a>
+            <a href="{% url 'cart_detail' %}" class="mt-3 btn-secundario w-full">Ver mi carrito</a>
           {% endif %}
         {% else %}
-          <a href="{% url 'login' %}?next={{ request.path }}" class="block text-center py-3 rounded-lg border border-guinda text-guinda font-semibold hover:bg-guinda-light">
-            Inicia sesión para comprar
-          </a>
+          <a href="{% url 'login' %}?next={{ request.path }}" class="btn-contorno w-full py-3">Inicia sesión para comprar</a>
         {% endif %}
       </div>
     </div>
   </div>
 
   {% if relacionados %}
-    <h2 class="mt-12 mb-5 font-titulo text-2xl font-extrabold text-slate-800">También te puede interesar</h2>
+    <h2 class="mt-16 mb-5 font-titulo text-xl font-extrabold text-stone-900">Más de {{ producto.get_categoria_display|lower }}</h2>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
       {% for p in relacionados %}
-        <a href="{% url 'product_detail' p.id %}" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-          <div class="aspect-square bg-guinda-light flex items-center justify-center">
-            {% if p.imagen %}<img src="{{ p.imagen.url }}" alt="{{ p.nombre }}" class="w-full h-full object-cover">{% else %}<span class="text-5xl">🛍️</span>{% endif %}
+        <a href="{% url 'product_detail' p.id %}" class="group tarjeta overflow-hidden hover:shadow-md transition-shadow">
+          <div class="aspect-square bg-stone-100 flex items-center justify-center overflow-hidden">
+            {% if p.imagen %}<img src="{{ p.imagen.url }}" alt="{{ p.nombre }}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" loading="lazy">
+            {% else %}<span class="text-stone-300">{% include 'adopciones/includes/icono.html' with nombre='bolsa' clase='w-10 h-10' %}</span>{% endif %}
           </div>
           <div class="p-4">
-            <p class="font-semibold text-slate-800">{{ p.nombre }}</p>
-            <p class="mt-1 font-bold text-guinda">${{ p.precio }}</p>
+            <p class="font-semibold text-stone-800 group-hover:text-guinda">{{ p.nombre }}</p>
+            <p class="mt-1 font-bold text-stone-900">${{ p.precio }}</p>
           </div>
         </a>
       {% endfor %}

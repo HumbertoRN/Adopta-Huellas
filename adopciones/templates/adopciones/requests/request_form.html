@@ -3,19 +3,29 @@
 {% block title %}{{ title }} | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto px-6 py-10">
-  <a href="{% url 'pet_detail' pet.id %}" class="text-sm text-guinda font-semibold hover:underline">&larr; Volver a {{ pet.name }}</a>
+<div class="contenedor max-w-2xl py-10">
+  <a href="{% url 'pet_detail' pet.id %}" class="volver">
+    {% include 'adopciones/includes/icono.html' with nombre='atras' clase='w-4 h-4' %} Volver a {{ pet.name }}
+  </a>
 
-  <div class="mt-4 p-8 bg-white border border-slate-200 rounded-2xl shadow-sm">
-    <h2 class="font-titulo text-2xl font-extrabold text-guinda">{{ title }}</h2>
-    <p class="mt-1 mb-6 text-sm text-slate-500">{{ pet.species.name }} · {{ pet.shelter.name }}</p>
+  <div class="mt-4 tarjeta p-6 sm:p-8">
+    <div class="flex items-center gap-4 pb-6 mb-6 border-b border-stone-100">
+      {% with image=pet.images.first %}
+        {% if image %}<img src="{{ image.image.url }}" alt="{{ pet.name }}" class="w-16 h-16 rounded-xl object-cover">
+        {% else %}<span class="inline-flex w-16 h-16 items-center justify-center rounded-xl bg-guinda-light text-guinda/40">{% include 'adopciones/includes/icono.html' with nombre='huella' clase='w-7 h-7' %}</span>{% endif %}
+      {% endwith %}
+      <div>
+        <h1 class="font-titulo text-2xl font-extrabold text-stone-900">{{ title }}</h1>
+        <p class="text-sm text-stone-500">{{ pet.species.name }} · {{ pet.shelter.name }}</p>
+      </div>
+    </div>
 
     <form method="POST" novalidate>
       {% csrf_token %}
       {% include 'adopciones/includes/form_fields.html' with form=form %}
-      <div class="mt-8 flex flex-col sm:flex-row gap-3">
-        <button type="submit" class="flex-1 bg-guinda hover:bg-guinda-dark text-white font-semibold py-2.5 rounded-md">Enviar solicitud</button>
-        <a href="{% url 'pet_detail' pet.id %}" class="flex-1 text-center border border-slate-300 hover:bg-slate-50 font-semibold py-2.5 rounded-md">Cancelar</a>
+      <div class="mt-8 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <a href="{% url 'pet_detail' pet.id %}" class="btn-secundario">Cancelar</a>
+        <button type="submit" class="btn-primario">Enviar solicitud</button>
       </div>
     </form>
   </div>

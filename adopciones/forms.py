@@ -11,8 +11,10 @@ from .permissions import is_admin
 # ===== Estilos =====
 
 INPUT_CLASSES = (
-    'w-full px-4 py-2 border border-slate-300 rounded-md bg-white '
-    'focus:outline-none focus:ring-2 focus:ring-guinda'
+    'w-full px-4 py-2.5 border border-stone-300 rounded-lg bg-white text-stone-800 '
+    'placeholder:text-stone-400 focus:outline-none focus:border-guinda focus:ring-2 focus:ring-guinda/20 '
+    'file:mr-4 file:px-4 file:py-1.5 file:rounded-md file:border-0 file:bg-guinda-light '
+    'file:text-guinda file:font-semibold'
 )
 CHECKBOX_CLASSES = 'h-4 w-4 accent-[#7A1131]'
 
@@ -132,7 +134,7 @@ class AdoptionRequestForm(StyledFormMixin, forms.ModelForm):
         labels = {'message': '¿Por qué quieres adoptar a esta mascota?'}
         widgets = {
             'message': forms.Textarea(attrs={
-                'placeholder': 'Cuéntanos sobre tu hogar, tu experiencia con mascotas y tu disponibilidad.',
+                'placeholder': 'Ej. vivo en casa con patio, ya he tenido perros y trabajo medio tiempo.',
                 'maxlength': 1000,
             }),
         }

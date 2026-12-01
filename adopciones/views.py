@@ -78,7 +78,7 @@ def register(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            messages.success(request, f'¡Bienvenido, {user.username}! Tu cuenta fue creada.')
+            messages.success(request, f'Cuenta creada. Entraste como {user.username}.')
             return redirect('home')
     else:
         form = RegisterForm()
@@ -113,7 +113,7 @@ def login_view(request):
 @require_POST
 def logout_view(request):
     logout(request)
-    messages.info(request, 'Cerraste sesión correctamente.')
+    messages.info(request, 'Cerraste sesión.')
     return redirect('home')
 
 
@@ -145,25 +145,25 @@ def dashboard(request):
         adoptions = adoptions.filter(request__pet__shelter=shelter)
 
     cards = [
-        {'label': 'Mascotas registradas', 'value': pets.count(), 'icon': '🐾', 'href': reverse('pet_list')},
-        {'label': 'Disponibles', 'value': pets.filter(adoption_status='AVAILABLE').count(), 'icon': '🏠', 'href': reverse('pet_list')},
-        {'label': 'Adoptadas', 'value': pets.filter(adoption_status='ADOPTED').count(), 'icon': '❤️', 'href': reverse('pet_list')},
-        {'label': 'Solicitudes pendientes', 'value': requests_qs.filter(status='PENDING').count(), 'icon': '📋', 'href': reverse('shelter_requests')},
-        {'label': 'Solicitudes totales', 'value': requests_qs.count(), 'icon': '📨', 'href': reverse('shelter_requests')},
-        {'label': 'Adopciones concretadas', 'value': adoptions.count(), 'icon': '✅', 'href': reverse('shelter_requests')},
+        {'label': 'Mascotas registradas', 'value': pets.count(), 'icon': 'huella', 'href': reverse('pet_list')},
+        {'label': 'Disponibles', 'value': pets.filter(adoption_status='AVAILABLE').count(), 'icon': 'casa', 'href': reverse('pet_list')},
+        {'label': 'Adoptadas', 'value': pets.filter(adoption_status='ADOPTED').count(), 'icon': 'corazon', 'href': reverse('pet_list')},
+        {'label': 'Solicitudes pendientes', 'value': requests_qs.filter(status='PENDING').count(), 'icon': 'lista', 'href': reverse('shelter_requests')},
+        {'label': 'Solicitudes totales', 'value': requests_qs.count(), 'icon': 'enviado', 'href': reverse('shelter_requests')},
+        {'label': 'Adopciones concretadas', 'value': adoptions.count(), 'icon': 'check', 'href': reverse('shelter_requests')},
     ]
     if admin:
         cards += [
-            {'label': 'Usuarios', 'value': User.objects.count(), 'icon': '👤', 'href': reverse('user_list')},
-            {'label': 'Refugios', 'value': Shelter.objects.count(), 'icon': '🏢', 'href': reverse('catalog_list', args=['shelters'])},
-            {'label': 'Especies', 'value': Species.objects.count(), 'icon': '🐕', 'href': reverse('catalog_list', args=['species'])},
-            {'label': 'Razas', 'value': Breed.objects.count(), 'icon': '🏷️', 'href': reverse('catalog_list', args=['breeds'])},
+            {'label': 'Usuarios', 'value': User.objects.count(), 'icon': 'usuarios', 'href': reverse('user_list')},
+            {'label': 'Refugios', 'value': Shelter.objects.count(), 'icon': 'edificio', 'href': reverse('catalog_list', args=['shelters'])},
+            {'label': 'Especies', 'value': Species.objects.count(), 'icon': 'capas', 'href': reverse('catalog_list', args=['species'])},
+            {'label': 'Razas', 'value': Breed.objects.count(), 'icon': 'etiqueta', 'href': reverse('catalog_list', args=['breeds'])},
         ]
 
     return render(request, 'adopciones/dashboard.html', {
         'cards': cards,
         'recent_requests': requests_qs.order_by('-request_date')[:5],
-        'title': 'Panel de administración' if admin else f'Dashboard de {request.user.shelter.name}',
+        'title': 'Panel de administración' if admin else f'Panel de {request.user.shelter.name}',
     })
 
 
@@ -208,7 +208,7 @@ def pet_create(request):
             pet.shelter = request.user.shelter
         pet.save()
         _save_primary_image(pet, form.cleaned_data.get('image'))
-        messages.success(request, f'Mascota "{pet.name}" registrada correctamente.')
+        messages.success(request, f'Se registró a {pet.name}.')
         return redirect('pet_list')
     return render(request, 'adopciones/pets/pet_form.html', {'form': form, 'title': 'Registrar mascota'})
 
@@ -223,7 +223,7 @@ def pet_update(request, pk):
     if request.method == 'POST' and form.is_valid():
         pet = form.save()
         _save_primary_image(pet, form.cleaned_data.get('image'))
-        messages.success(request, f'Mascota "{pet.name}" actualizada correctamente.')
+        messages.success(request, f'Se guardaron los cambios de {pet.name}.')
         return redirect('pet_list')
     return render(request, 'adopciones/pets/pet_form.html', {
         'form': form, 'title': f'Editar a {pet.name}', 'pet': pet,
@@ -239,7 +239,7 @@ def pet_delete(request, pk):
     if request.method == 'POST':
         name = pet.name
         pet.delete()
-        messages.success(request, f'Mascota "{name}" eliminada.')
+        messages.success(request, f'Se eliminó a {name}.')
         return redirect('pet_list')
 
     return render(request, 'adopciones/confirm_delete.html', {
@@ -295,7 +295,7 @@ def request_update(request, pk):
     form = AdoptionRequestForm(request.POST or None, instance=adoption_request)
     if request.method == 'POST' and form.is_valid():
         form.save()
-        messages.success(request, 'Solicitud actualizada correctamente.')
+        messages.success(request, 'Se guardaron los cambios de tu solicitud.')
         return redirect('my_requests')
     return render(request, 'adopciones/requests/request_form.html', {
         'form': form, 'pet': adoption_request.pet, 'title': 'Editar mi solicitud',
@@ -394,7 +394,7 @@ CATALOGS = {
         'columns': [('name', 'Nombre'), ('address', 'Dirección'), ('phone', 'Teléfono'),
                     ('email', 'Correo'), ('num_pets', 'Mascotas')],
         'queryset': lambda: Shelter.objects.annotate(num_pets=Count('pets')).order_by('name'),
-        'delete_warning': 'Se eliminarán también TODAS las mascotas de este refugio.',
+        'delete_warning': 'También se eliminarán todas las mascotas de este refugio.',
     },
     'species': {
         'model': Species, 'form': SpeciesForm,
@@ -441,10 +441,10 @@ def catalog_create(request, kind):
     form = cfg['form'](request.POST or None)
     if request.method == 'POST' and form.is_valid():
         obj = form.save()
-        messages.success(request, f'{cfg["singular"].split()[1].capitalize()} "{obj}" registrado(a) correctamente.')
+        messages.success(request, f'Se agregó "{obj}" a {cfg["title"].lower()}.')
         return redirect('catalog_list', kind=kind)
     return render(request, 'adopciones/catalog/form.html', {
-        'form': form, 'kind': kind, 'title': f'Nuevo registro · {cfg["title"]}',
+        'form': form, 'kind': kind, 'title': f'Agregar a {cfg["title"].lower()}',
     })
 
 
@@ -455,7 +455,7 @@ def catalog_update(request, kind, pk):
     form = cfg['form'](request.POST or None, instance=obj)
     if request.method == 'POST' and form.is_valid():
         obj = form.save()
-        messages.success(request, f'"{obj}" actualizado(a) correctamente.')
+        messages.success(request, f'Se guardaron los cambios de "{obj}".')
         return redirect('catalog_list', kind=kind)
     return render(request, 'adopciones/catalog/form.html', {
         'form': form, 'kind': kind, 'title': f'Editar "{obj}"',
@@ -470,7 +470,7 @@ def catalog_delete(request, kind, pk):
         name = str(obj)
         try:
             obj.delete()
-            messages.success(request, f'"{name}" eliminado(a).')
+            messages.success(request, f'Se eliminó "{name}".')
         except ProtectedError:
             messages.error(request, f'No se puede eliminar "{name}" porque tiene mascotas registradas.')
         return redirect('catalog_list', kind=kind)

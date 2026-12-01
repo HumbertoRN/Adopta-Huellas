@@ -1,25 +1,27 @@
 {% extends 'adopciones/base.html' %}
-{# Confirmación para eliminar #}
 
 {% block title %}Confirmar eliminación | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-lg mx-auto mt-16 px-6">
-  <div class="p-8 bg-white border border-red-200 rounded-2xl shadow-md">
-    <h2 class="font-titulo text-2xl font-extrabold text-red-700">¿Eliminar {{ kind }}?</h2>
-    <p class="mt-3 text-slate-600">
-      Vas a eliminar <strong>{{ object }}</strong>. Esta acción no se puede deshacer.
+<div class="contenedor py-16">
+  <div class="max-w-lg mx-auto tarjeta p-8">
+    <span class="inline-flex w-12 h-12 rounded-xl bg-red-50 text-red-600 items-center justify-center">
+      {% include 'adopciones/includes/icono.html' with nombre='basura' clase='w-6 h-6' %}
+    </span>
+    <h1 class="mt-4 font-titulo text-2xl font-extrabold text-stone-900">¿Eliminar {{ kind }}?</h1>
+    <p class="mt-2 text-stone-600">
+      Vas a eliminar <strong class="text-stone-900">{{ object }}</strong>. No se puede deshacer.
     </p>
-    {% if warning %}<p class="mt-3 text-sm text-amber-700 bg-amber-50 p-3 rounded-md">{{ warning }}</p>{% endif %}
+    {% if warning %}
+      <p class="mt-4 flex items-start gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-lg">
+        <span class="mt-0.5 shrink-0">{% include 'adopciones/includes/icono.html' with nombre='alerta' clase='w-4 h-4' %}</span> {{ warning }}
+      </p>
+    {% endif %}
 
-    <form method="POST" class="mt-6 flex flex-col sm:flex-row gap-3">
+    <form method="POST" class="mt-8 flex flex-col-reverse sm:flex-row gap-3">
       {% csrf_token %}
-      <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-md">
-        Sí, eliminar
-      </button>
-      <a href="{{ cancel_url }}" class="flex-1 text-center border border-slate-300 hover:bg-slate-50 font-semibold py-2 px-4 rounded-md">
-        Cancelar
-      </a>
+      <a href="{{ cancel_url }}" class="btn-secundario flex-1">Cancelar</a>
+      <button type="submit" class="btn-peligro flex-1">Sí, eliminar</button>
     </form>
   </div>
 </div>

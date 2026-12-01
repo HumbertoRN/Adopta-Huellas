@@ -3,67 +3,72 @@
 {% block title %}Mascotas | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-6 py-10">
+<div class="contenedor py-10">
 
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-    <h2 class="font-titulo text-3xl font-extrabold text-slate-800">Mascotas</h2>
-    <a href="{% url 'pet_create' %}" class="inline-flex justify-center px-5 py-2.5 bg-guinda hover:bg-guinda-dark text-white font-semibold rounded-lg">
-      + Registrar mascota
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+    <div>
+      <h1 class="titulo-pagina">Mascotas</h1>
+      <p class="subtitulo-pagina">{{ page_obj.paginator.count }} registradas</p>
+    </div>
+    <a href="{% url 'pet_create' %}" class="btn-primario">
+      {% include 'adopciones/includes/icono.html' with nombre='mas' clase='w-4 h-4' %} Registrar mascota
     </a>
   </div>
 
   <form method="GET" class="flex flex-col sm:flex-row gap-3 mb-6">
-    <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Buscar por nombre o raza"
-           class="flex-1 px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-guinda">
-    <select name="status" class="px-4 py-2 border border-slate-300 rounded-md">
+    <div class="relative flex-1">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400">{% include 'adopciones/includes/icono.html' with nombre='buscar' clase='w-4 h-4' %}</span>
+      <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Buscar por nombre o raza" class="campo pl-9" aria-label="Buscar">
+    </div>
+    <select name="status" class="campo sm:w-56" aria-label="Estado">
       <option value="">Todos los estados</option>
       {% for value, label in status_choices %}
         <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <button class="px-5 py-2 border border-guinda text-guinda font-semibold rounded-md hover:bg-guinda-light">Filtrar</button>
+    <button class="btn-contorno">Filtrar</button>
   </form>
 
-  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+  <div class="tarjeta overflow-hidden">
     <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-slate-200 text-sm">
-        <thead class="bg-slate-50">
+      <table class="min-w-full divide-y divide-stone-200 text-sm">
+        <thead class="bg-stone-50">
           <tr>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Foto</th>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Nombre</th>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Especie / Raza</th>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Edad</th>
-            {% if is_admin %}<th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Refugio</th>{% endif %}
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Estado</th>
-            <th class="px-4 py-3 text-right text-xs font-medium text-slate-500 uppercase">Acciones</th>
+            <th class="th">Mascota</th>
+            <th class="th">Especie / raza</th>
+            <th class="th">Edad</th>
+            {% if is_admin %}<th class="th">Refugio</th>{% endif %}
+            <th class="th">Estado</th>
+            <th class="th text-right">Acciones</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-200">
+        <tbody class="divide-y divide-stone-100">
         {% for pet in page_obj %}
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3">
-              {% with image=pet.images.first %}
-                {% if image %}<img src="{{ image.image.url }}" alt="{{ pet.name }}" class="w-12 h-12 rounded-lg object-cover">
-                {% else %}<span class="inline-flex w-12 h-12 items-center justify-center rounded-lg bg-guinda-light">🐾</span>{% endif %}
-              {% endwith %}
+          <tr class="hover:bg-stone-50/70">
+            <td class="td">
+              <div class="flex items-center gap-3">
+                {% with image=pet.images.first %}
+                  {% if image %}<img src="{{ image.image.url }}" alt="" class="w-11 h-11 rounded-lg object-cover">
+                  {% else %}<span class="inline-flex w-11 h-11 items-center justify-center rounded-lg bg-guinda-light text-guinda/40">{% include 'adopciones/includes/icono.html' with nombre='huella' clase='w-5 h-5' %}</span>{% endif %}
+                {% endwith %}
+                <a href="{% url 'pet_detail' pet.id %}" class="font-semibold text-stone-900 hover:text-guinda">{{ pet.name }}</a>
+              </div>
             </td>
-            <td class="px-4 py-3 font-bold text-slate-900"><a href="{% url 'pet_detail' pet.id %}" class="hover:text-guinda">{{ pet.name }}</a></td>
-            <td class="px-4 py-3 text-slate-700">{{ pet.species.name }} · {{ pet.breed.name|default:'—' }}</td>
-            <td class="px-4 py-3 text-slate-700">{{ pet.age }} meses</td>
-            {% if is_admin %}<td class="px-4 py-3 text-slate-700">{{ pet.shelter.name }}</td>{% endif %}
-            <td class="px-4 py-3">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium
-                {% if pet.adoption_status == 'AVAILABLE' %}bg-green-100 text-green-800{% elif pet.adoption_status == 'IN_PROCESS' %}bg-yellow-100 text-yellow-800{% else %}bg-slate-200 text-slate-700{% endif %}">
+            <td class="td">{{ pet.species.name }} · {{ pet.breed.name|default:'—' }}</td>
+            <td class="td whitespace-nowrap">{{ pet.age }} meses</td>
+            {% if is_admin %}<td class="td">{{ pet.shelter.name }}</td>{% endif %}
+            <td class="td">
+              <span class="etiqueta {% if pet.adoption_status == 'AVAILABLE' %}bg-emerald-50 text-emerald-700{% elif pet.adoption_status == 'IN_PROCESS' %}bg-amber-50 text-amber-700{% else %}bg-stone-100 text-stone-600{% endif %}">
                 {{ pet.get_adoption_status_display }}
               </span>
             </td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">
-              <a href="{% url 'pet_update' pet.id %}" class="inline-block px-3 py-1.5 text-xs font-semibold rounded-md bg-amber-100 text-amber-800 hover:bg-amber-200">Editar</a>
-              <a href="{% url 'pet_delete' pet.id %}" class="inline-block px-3 py-1.5 text-xs font-semibold rounded-md bg-red-100 text-red-700 hover:bg-red-200">Eliminar</a>
+            <td class="td text-right whitespace-nowrap">
+              <a href="{% url 'pet_update' pet.id %}" class="btn-editar">Editar</a>
+              <a href="{% url 'pet_delete' pet.id %}" class="btn-borrar">Eliminar</a>
             </td>
           </tr>
         {% empty %}
-          <tr><td colspan="7" class="px-6 py-10 text-center text-slate-500">No hay mascotas registradas.</td></tr>
+          <tr><td colspan="6" class="px-6 py-12 text-center text-stone-500">No hay mascotas registradas.</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -71,10 +76,10 @@
   </div>
 
   {% if page_obj.has_other_pages %}
-  <nav class="mt-6 flex justify-center gap-2 text-sm">
-    {% if page_obj.has_previous %}<a class="px-3 py-1.5 border rounded-md" href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q|default:'' }}&status={{ request.GET.status|default:'' }}">&larr; Anterior</a>{% endif %}
-    <span class="px-3 py-1.5 bg-guinda text-white rounded-md">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a class="px-3 py-1.5 border rounded-md" href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q|default:'' }}&status={{ request.GET.status|default:'' }}">Siguiente &rarr;</a>{% endif %}
+  <nav class="mt-6 flex items-center justify-center gap-3 text-sm" aria-label="Paginación">
+    {% if page_obj.has_previous %}<a class="btn-secundario" href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q|default:''|urlencode }}&status={{ request.GET.status|default:'' }}">Anterior</a>{% endif %}
+    <span class="px-3 text-stone-500">Página <strong class="text-stone-800">{{ page_obj.number }}</strong> de {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn-secundario" href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q|default:''|urlencode }}&status={{ request.GET.status|default:'' }}">Siguiente</a>{% endif %}
   </nav>
   {% endif %}
 </div>

@@ -3,19 +3,21 @@
 {% block title %}{{ title }} | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto px-6 py-10">
+<div class="contenedor max-w-3xl py-10">
   {% if kind %}{% url 'catalog_list' kind as back_url %}{% else %}{% url 'user_list' as back_url %}{% endif %}
-  <a href="{{ back_url }}" class="text-sm text-guinda font-semibold hover:underline">&larr; Volver</a>
+  <a href="{{ back_url }}" class="volver">
+    {% include 'adopciones/includes/icono.html' with nombre='atras' clase='w-4 h-4' %} Volver
+  </a>
 
-  <div class="mt-4 p-8 bg-white border border-slate-200 rounded-2xl shadow-sm">
-    <h2 class="font-titulo text-2xl font-extrabold text-guinda mb-6">{{ title }}</h2>
+  <h1 class="mt-4 titulo-pagina">{{ title }}</h1>
 
+  <div class="mt-6 tarjeta p-6 sm:p-8">
     <form method="POST" novalidate>
       {% csrf_token %}
       {% include 'adopciones/includes/form_fields.html' with form=form %}
-      <div class="mt-8 flex flex-col sm:flex-row gap-3">
-        <button type="submit" class="flex-1 bg-guinda hover:bg-guinda-dark text-white font-semibold py-2.5 rounded-md">Guardar</button>
-        <a href="{{ back_url }}" class="flex-1 text-center border border-slate-300 hover:bg-slate-50 font-semibold py-2.5 rounded-md">Cancelar</a>
+      <div class="mt-8 pt-6 border-t border-stone-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <a href="{{ back_url }}" class="btn-secundario">Cancelar</a>
+        <button type="submit" class="btn-primario">Guardar</button>
       </div>
     </form>
   </div>

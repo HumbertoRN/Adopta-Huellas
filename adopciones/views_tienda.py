@@ -103,7 +103,7 @@ def update_quantity(request, pk):
             return redirect('cart_detail')
 
     if nueva < 1:
-        messages.error(request, 'La cantidad debe ser mayor que cero. Si ya no lo quieres, usa el botón Eliminar.')
+        messages.error(request, 'La cantidad mínima es 1. Para quitar el producto usa el botón de eliminar.')
     elif nueva > item.producto.existencias:
         messages.error(request, f'Solo hay {item.producto.existencias} piezas disponibles de "{item.producto.nombre}".')
     else:

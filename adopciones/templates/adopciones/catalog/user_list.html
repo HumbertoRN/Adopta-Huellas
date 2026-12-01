@@ -3,57 +3,66 @@
 {% block title %}Usuarios | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto px-6 py-10">
+<div class="contenedor max-w-6xl py-10">
 
-  <h2 class="font-titulo text-3xl font-extrabold text-slate-800 mb-6">Usuarios y permisos</h2>
+  <h1 class="titulo-pagina mb-6">Usuarios y permisos</h1>
 
   <form method="GET" class="flex flex-col sm:flex-row gap-3 mb-6">
-    <input type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Buscar por usuario o correo"
-           class="flex-1 px-4 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-guinda">
-    <select name="role" class="px-4 py-2 border border-slate-300 rounded-md">
+    <div class="relative flex-1">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400">{% include 'adopciones/includes/icono.html' with nombre='buscar' clase='w-4 h-4' %}</span>
+      <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Buscar por usuario o correo" class="campo pl-9" aria-label="Buscar">
+    </div>
+    <select name="role" class="campo sm:w-52" aria-label="Rol">
       <option value="">Todos los roles</option>
       {% for value, label in role_choices %}
         <option value="{{ value }}" {% if request.GET.role == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <button class="px-5 py-2 border border-guinda text-guinda font-semibold rounded-md hover:bg-guinda-light">Filtrar</button>
+    <button class="btn-contorno">Filtrar</button>
   </form>
 
-  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+  <div class="tarjeta overflow-hidden">
     <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-slate-200 text-sm">
-        <thead class="bg-slate-50">
+      <table class="min-w-full divide-y divide-stone-200 text-sm">
+        <thead class="bg-stone-50">
           <tr>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Usuario</th>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Correo</th>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Rol</th>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Refugio</th>
-            <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Estado</th>
-            <th class="px-4 py-3 text-right text-xs font-medium text-slate-500 uppercase">Acciones</th>
+            <th class="th">Usuario</th>
+            <th class="th">Correo</th>
+            <th class="th">Rol</th>
+            <th class="th">Refugio</th>
+            <th class="th">Estado</th>
+            <th class="th text-right">Acciones</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-200">
+        <tbody class="divide-y divide-stone-100">
         {% for u in users %}
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 font-bold text-slate-900">{{ u.username }}{% if u == user %} <span class="text-xs text-slate-400">(tú)</span>{% endif %}</td>
-            <td class="px-4 py-3 text-slate-700">{{ u.email }}</td>
-            <td class="px-4 py-3">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium
-                {% if u.role == 'ADMIN' %}bg-guinda-light text-guinda{% elif u.role == 'SHELTER_ADMIN' %}bg-blue-100 text-blue-800{% else %}bg-slate-100 text-slate-700{% endif %}">
+          <tr class="hover:bg-stone-50/70">
+            <td class="td">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 shrink-0 rounded-full bg-stone-100 text-stone-600 text-xs font-bold flex items-center justify-center">{{ u.username|first|upper }}</span>
+                <span class="font-semibold text-stone-900">{{ u.username }}{% if u == user %} <span class="text-xs font-normal text-stone-400">(tú)</span>{% endif %}</span>
+              </div>
+            </td>
+            <td class="td">{{ u.email }}</td>
+            <td class="td">
+              <span class="etiqueta {% if u.role == 'ADMIN' %}bg-guinda-light text-guinda{% elif u.role == 'SHELTER_ADMIN' %}bg-dorado-light text-amber-800{% else %}bg-stone-100 text-stone-600{% endif %}">
                 {{ u.get_role_display }}
               </span>
             </td>
-            <td class="px-4 py-3 text-slate-700">{{ u.shelter.name|default:'—' }}</td>
-            <td class="px-4 py-3 text-slate-700">{% if u.is_active %}Activo{% else %}<span class="text-red-600">Inactivo</span>{% endif %}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">
-              <a href="{% url 'user_update' u.pk %}" class="inline-block px-3 py-1.5 text-xs font-semibold rounded-md bg-amber-100 text-amber-800 hover:bg-amber-200">Editar rol</a>
+            <td class="td">{{ u.shelter.name|default:'—' }}</td>
+            <td class="td">
+              {% if u.is_active %}<span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Activo</span>
+              {% else %}<span class="inline-flex items-center gap-1.5 text-red-600"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Inactivo</span>{% endif %}
+            </td>
+            <td class="td text-right whitespace-nowrap">
+              <a href="{% url 'user_update' u.pk %}" class="btn-editar">Editar rol</a>
               {% if u != user %}
-                <a href="{% url 'user_delete' u.pk %}" class="inline-block px-3 py-1.5 text-xs font-semibold rounded-md bg-red-100 text-red-700 hover:bg-red-200">Eliminar</a>
+                <a href="{% url 'user_delete' u.pk %}" class="btn-borrar">Eliminar</a>
               {% endif %}
             </td>
           </tr>
         {% empty %}
-          <tr><td colspan="6" class="px-6 py-10 text-center text-slate-500">No hay usuarios.</td></tr>
+          <tr><td colspan="6" class="px-6 py-12 text-center text-stone-500">No hay usuarios.</td></tr>
         {% endfor %}
         </tbody>
       </table>

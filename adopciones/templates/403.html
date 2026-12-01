@@ -3,12 +3,14 @@
 {% block title %}Acceso denegado | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-lg mx-auto mt-20 px-6 text-center">
-  <p class="text-7xl">🔒</p>
-  <h1 class="mt-4 font-titulo text-3xl font-extrabold text-guinda">Acceso denegado</h1>
-  <p class="mt-3 text-slate-600">{{ exception|default:'No tienes permiso para ver esta página.' }}</p>
-  <a href="{% url 'home' %}" class="inline-block mt-6 px-6 py-3 bg-guinda hover:bg-guinda-dark text-white font-semibold rounded-lg">
-    Volver al inicio
-  </a>
+<div class="contenedor py-20">
+  <div class="max-w-md mx-auto text-center">
+    <span class="inline-flex w-14 h-14 rounded-2xl bg-guinda-light text-guinda items-center justify-center">
+      {% include 'adopciones/includes/icono.html' with nombre='candado' clase='w-7 h-7' %}
+    </span>
+    <h1 class="mt-5 titulo-pagina">Acceso denegado</h1>
+    <p class="mt-3 text-stone-600">{{ exception|default:'No tienes permiso para ver esta página.' }}</p>
+    <a href="{% url 'home' %}" class="mt-8 btn-primario">Volver al inicio</a>
+  </div>
 </div>
 {% endblock %}

@@ -3,18 +3,23 @@
 {% block title %}{{ title }} | Adopta Huellas{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto px-6 py-10">
-  <a href="{% url 'pet_list' %}" class="text-sm text-guinda font-semibold hover:underline">&larr; Volver a mascotas</a>
+<div class="contenedor max-w-3xl py-10">
+  <a href="{% url 'pet_list' %}" class="volver">
+    {% include 'adopciones/includes/icono.html' with nombre='atras' clase='w-4 h-4' %} Volver a mascotas
+  </a>
 
-  <div class="mt-4 p-8 bg-white border border-slate-200 rounded-2xl shadow-sm">
-    <h2 class="font-titulo text-2xl font-extrabold text-guinda mb-6">{{ title }}</h2>
+  <h1 class="mt-4 titulo-pagina">{{ title }}</h1>
 
+  <div class="mt-6 tarjeta p-6 sm:p-8">
     {% if pet %}
       {% with image=pet.images.first %}
         {% if image %}
-          <div class="mb-6 flex items-center gap-4">
-            <img src="{{ image.image.url }}" alt="{{ pet.name }}" class="w-24 h-24 rounded-xl object-cover">
-            <p class="text-sm text-slate-500">Foto actual</p>
+          <div class="mb-6 pb-6 border-b border-stone-100 flex items-center gap-4">
+            <img src="{{ image.image.url }}" alt="{{ pet.name }}" class="w-20 h-20 rounded-xl object-cover">
+            <div class="text-sm">
+              <p class="font-semibold text-stone-800">Foto actual</p>
+              <p class="text-stone-500">Sube otra abajo si quieres cambiarla.</p>
+            </div>
           </div>
         {% endif %}
       {% endwith %}
@@ -24,9 +29,9 @@
       {% csrf_token %}
       {% include 'adopciones/includes/form_fields.html' with form=form %}
 
-      <div class="mt-8 flex flex-col sm:flex-row gap-3">
-        <button type="submit" class="flex-1 bg-guinda hover:bg-guinda-dark text-white font-semibold py-2.5 rounded-md">Guardar</button>
-        <a href="{% url 'pet_list' %}" class="flex-1 text-center border border-slate-300 hover:bg-slate-50 font-semibold py-2.5 rounded-md">Cancelar</a>
+      <div class="mt-8 pt-6 border-t border-stone-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <a href="{% url 'pet_list' %}" class="btn-secundario">Cancelar</a>
+        <button type="submit" class="btn-primario">Guardar</button>
       </div>
     </form>
   </div>

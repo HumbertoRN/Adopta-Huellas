@@ -4,102 +4,176 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Adopta Huellas{% endblock %}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { theme: { extend: {
-      colors: { guinda: { DEFAULT: '#7A1131', dark: '#5E0D26', light: '#F6E9ED' }, dorado: '#C9A227' },
+      colors: {
+        guinda: { DEFAULT: '#7A1131', dark: '#5E0D26', light: '#F6E9ED' },
+        dorado: { DEFAULT: '#C9A227', light: '#F7EFD6' },
+        crema: '#FAF8F5'
+      },
       fontFamily: { titulo: ['Montserrat', 'sans-serif'], sans: ['Inter', 'sans-serif'] }
     } } }
   </script>
+  <style type="text/tailwindcss">
+    @layer components {
+      .contenedor { @apply max-w-7xl mx-auto w-full px-4 sm:px-6; }
+      .titulo-pagina { @apply font-titulo text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900; }
+      .subtitulo-pagina { @apply mt-1 text-sm text-stone-500; }
+      .tarjeta { @apply bg-white rounded-2xl border border-stone-200 shadow-sm; }
+
+      .btn { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-guinda/40 disabled:cursor-not-allowed; }
+      .btn-primario { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-guinda/40 disabled:cursor-not-allowed bg-guinda text-white hover:bg-guinda-dark; }
+      .btn-secundario { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-guinda/40 disabled:cursor-not-allowed bg-white text-stone-700 border border-stone-300 hover:bg-stone-50; }
+      .btn-contorno { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-guinda/40 disabled:cursor-not-allowed border border-guinda text-guinda hover:bg-guinda-light; }
+      .btn-peligro { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-guinda/40 disabled:cursor-not-allowed bg-red-600 text-white hover:bg-red-700; }
+      .btn-chico { @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors; }
+      .btn-editar { @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors bg-stone-100 text-stone-700 hover:bg-stone-200; }
+      .btn-borrar { @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors bg-red-50 text-red-700 hover:bg-red-100; }
+      .btn-aprobar { @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors bg-emerald-50 text-emerald-700 hover:bg-emerald-100; }
+
+      .campo { @apply w-full px-4 py-2.5 border border-stone-300 rounded-lg bg-white text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-guinda focus:ring-2 focus:ring-guinda/20; }
+      .etiqueta { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold; }
+      .chip { @apply inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border border-stone-300 bg-white text-stone-600 hover:border-guinda hover:text-guinda transition-colors; }
+      .chip-activo { @apply border-guinda bg-guinda text-white hover:text-white; }
+
+      .th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-stone-500 whitespace-nowrap; }
+      .td { @apply px-4 py-3 text-stone-700; }
+      .enlace { @apply font-semibold text-guinda hover:underline; }
+      .volver { @apply inline-flex items-center gap-1.5 text-sm font-semibold text-stone-500 hover:text-guinda; }
+
+      .nav-link { @apply h-16 inline-flex items-center pt-[3px] border-b-[3px] border-transparent text-sm font-semibold text-white/75 hover:text-white transition-colors; }
+      .nav-link-activo { @apply text-white border-dorado; }
+    }
+  </style>
+  {% block head %}{% endblock %}
 </head>
-<body class="bg-[#F7F7F8] text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+<body class="bg-crema text-stone-800 font-sans antialiased min-h-screen flex flex-col">
+{% with u=request.resolver_match.url_name %}
 
-<nav class="sticky top-0 z-50 bg-guinda text-white shadow">
-  <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-    <a href="{% url 'home' %}" class="font-titulo font-extrabold text-xl tracking-tight">🐾 Adopta Huellas</a>
+<nav class="sticky top-0 z-50 bg-guinda text-white shadow-md">
+  <div class="contenedor h-16 flex items-center justify-between gap-6">
+    <a href="{% url 'home' %}" class="flex items-center gap-2 shrink-0">
+      <span class="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-dorado">
+        {% include 'adopciones/includes/icono.html' with nombre='huella' clase='w-5 h-5' %}
+      </span>
+      <span class="font-titulo font-extrabold text-lg tracking-tight">Adopta Huellas</span>
+    </a>
 
-    <div class="hidden lg:flex items-center gap-6 font-titulo font-bold text-sm">
-      <a href="{% url 'home' %}#catalogo" class="hover:text-dorado">Adopción</a>
-      <a href="{% url 'product_list' %}" class="hover:text-dorado">Tienda</a>
+    <div class="hidden lg:flex items-center gap-7 mr-auto ml-6">
+      <a href="{% url 'home' %}" class="nav-link {% if u == 'home' or u == 'pet_detail' or u == 'request_create' %}nav-link-activo{% endif %}">Adopción</a>
+      <a href="{% url 'product_list' %}" class="nav-link {% if u == 'product_list' or u == 'product_detail' %}nav-link-activo{% endif %}">Tienda</a>
       {% if user.is_authenticated %}
         {% if is_admin or is_shelter_admin %}
-          <a href="{% url 'dashboard' %}" class="hover:text-dorado">Dashboard</a>
-          <a href="{% url 'pet_list' %}" class="hover:text-dorado">Mascotas</a>
-          <a href="{% url 'shelter_requests' %}" class="hover:text-dorado">Solicitudes</a>
+          <a href="{% url 'dashboard' %}" class="nav-link {% if u == 'dashboard' %}nav-link-activo{% endif %}">Panel</a>
+          <a href="{% url 'pet_list' %}" class="nav-link {% if u == 'pet_list' or u == 'pet_create' or u == 'pet_update' %}nav-link-activo{% endif %}">Mascotas</a>
+          <a href="{% url 'shelter_requests' %}" class="nav-link {% if u == 'shelter_requests' %}nav-link-activo{% endif %}">Solicitudes</a>
         {% endif %}
         {% if is_admin %}
-          <a href="{% url 'user_list' %}" class="hover:text-dorado">Usuarios</a>
+          <a href="{% url 'user_list' %}" class="nav-link {% if u == 'user_list' or u == 'user_update' %}nav-link-activo{% endif %}">Usuarios</a>
         {% endif %}
         {% if user.role == 'ADOPTER' %}
-          <a href="{% url 'my_requests' %}" class="hover:text-dorado">Mis solicitudes</a>
+          <a href="{% url 'my_requests' %}" class="nav-link {% if u == 'my_requests' or u == 'request_update' %}nav-link-activo{% endif %}">Mis solicitudes</a>
         {% endif %}
       {% endif %}
-      <a href="#contacto" class="hover:text-dorado">Contacto</a>
     </div>
 
-    <div class="hidden lg:flex items-center gap-2 text-sm">
+    <div class="hidden lg:flex items-center gap-3 text-sm">
       {% if user.is_authenticated %}
-        <a href="{% url 'cart_detail' %}" class="relative px-3 py-2 rounded-md border border-white/40 hover:bg-white/10" aria-label="Carrito">
-          🛒 Carrito
-          {% if carrito_cantidad %}<span class="absolute -top-2 -right-2 min-w-5 h-5 px-1 rounded-full bg-dorado text-guinda-dark text-xs font-bold flex items-center justify-center">{{ carrito_cantidad }}</span>{% endif %}
+        <a href="{% url 'cart_detail' %}" class="relative w-10 h-10 rounded-lg flex items-center justify-center hover:bg-white/10" aria-label="Carrito ({{ carrito_cantidad }})" title="Carrito">
+          {% include 'adopciones/includes/icono.html' with nombre='carrito' clase='w-6 h-6' %}
+          {% if carrito_cantidad %}<span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-dorado text-guinda-dark text-[11px] font-bold flex items-center justify-center">{{ carrito_cantidad }}</span>{% endif %}
         </a>
-        <span class="px-2">{{ user.username }} <span class="text-white/60">· {{ user.get_role_display }}</span></span>
+        <div class="flex items-center gap-2 pl-3 border-l border-white/20">
+          <span class="w-8 h-8 rounded-full bg-dorado text-guinda-dark font-bold flex items-center justify-center">{{ user.username|first|upper }}</span>
+          <span class="leading-tight">
+            <span class="block font-semibold">{{ user.username }}</span>
+            <span class="block text-xs text-white/60">{{ user.get_role_display }}</span>
+          </span>
+        </div>
         <form method="POST" action="{% url 'logout' %}">
           {% csrf_token %}
-          <button class="px-4 py-2 rounded-md bg-white text-guinda font-bold">Salir</button>
+          <button class="w-10 h-10 rounded-lg flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10" title="Cerrar sesión" aria-label="Cerrar sesión">
+            {% include 'adopciones/includes/icono.html' with nombre='salir' %}
+          </button>
         </form>
       {% else %}
-        <a href="{% url 'login' %}" class="px-4 py-2 rounded-md border border-white/40 hover:bg-white/10">Iniciar Sesión</a>
-        <a href="{% url 'register' %}" class="px-4 py-2 rounded-md bg-white text-guinda font-bold">Registrarse</a>
+        <a href="{% url 'login' %}" class="px-4 py-2 rounded-lg font-semibold text-white/90 hover:bg-white/10">Iniciar sesión</a>
+        <a href="{% url 'register' %}" class="px-4 py-2 rounded-lg bg-white text-guinda font-semibold hover:bg-guinda-light">Crear cuenta</a>
       {% endif %}
     </div>
 
-    <button id="menu-btn" type="button" class="lg:hidden p-2 rounded-md hover:bg-white/10" aria-label="Abrir menú" aria-expanded="false">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button>
+    <div class="flex lg:hidden items-center gap-1">
+      {% if user.is_authenticated %}
+        <a href="{% url 'cart_detail' %}" class="relative w-10 h-10 rounded-lg flex items-center justify-center hover:bg-white/10" aria-label="Carrito ({{ carrito_cantidad }})">
+          {% include 'adopciones/includes/icono.html' with nombre='carrito' clase='w-6 h-6' %}
+          {% if carrito_cantidad %}<span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-dorado text-guinda-dark text-[11px] font-bold flex items-center justify-center">{{ carrito_cantidad }}</span>{% endif %}
+        </a>
+      {% endif %}
+      <button id="menu-btn" type="button" class="w-10 h-10 rounded-lg flex items-center justify-center hover:bg-white/10" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-movil">
+        {% include 'adopciones/includes/icono.html' with nombre='menu' clase='w-6 h-6' %}
+      </button>
+    </div>
   </div>
 
-  <div id="mobile-menu" class="hidden lg:hidden border-t border-white/20 px-6 pb-4">
-    <div class="flex flex-col gap-1 pt-3 font-semibold text-sm">
-      <a href="{% url 'home' %}#catalogo" class="py-2">Adopción</a>
-      <a href="{% url 'product_list' %}" class="py-2">Tienda</a>
+  <div id="menu-movil" class="hidden lg:hidden border-t border-white/15">
+    <div class="contenedor py-3 flex flex-col text-sm font-semibold">
+      <a href="{% url 'home' %}" class="py-2.5 {% if u == 'home' %}text-dorado{% endif %}">Adopción</a>
+      <a href="{% url 'product_list' %}" class="py-2.5 {% if u == 'product_list' %}text-dorado{% endif %}">Tienda</a>
       {% if user.is_authenticated %}
-        <a href="{% url 'cart_detail' %}" class="py-2">Carrito ({{ carrito_cantidad }})</a>
         {% if is_admin or is_shelter_admin %}
-          <a href="{% url 'dashboard' %}" class="py-2">Dashboard</a>
-          <a href="{% url 'pet_list' %}" class="py-2">Mascotas</a>
-          <a href="{% url 'shelter_requests' %}" class="py-2">Solicitudes</a>
+          <a href="{% url 'dashboard' %}" class="py-2.5 {% if u == 'dashboard' %}text-dorado{% endif %}">Panel</a>
+          <a href="{% url 'pet_list' %}" class="py-2.5 {% if u == 'pet_list' %}text-dorado{% endif %}">Mascotas</a>
+          <a href="{% url 'shelter_requests' %}" class="py-2.5 {% if u == 'shelter_requests' %}text-dorado{% endif %}">Solicitudes</a>
         {% endif %}
         {% if is_admin %}
-          <a href="{% url 'user_list' %}" class="py-2">Usuarios</a>
+          <a href="{% url 'user_list' %}" class="py-2.5 {% if u == 'user_list' %}text-dorado{% endif %}">Usuarios</a>
         {% endif %}
         {% if user.role == 'ADOPTER' %}
-          <a href="{% url 'my_requests' %}" class="py-2">Mis solicitudes</a>
+          <a href="{% url 'my_requests' %}" class="py-2.5 {% if u == 'my_requests' %}text-dorado{% endif %}">Mis solicitudes</a>
         {% endif %}
-        <p class="py-2 text-white/70">{{ user.username }} · {{ user.get_role_display }}</p>
-        <form method="POST" action="{% url 'logout' %}">
-          {% csrf_token %}
-          <button class="w-full mt-1 px-4 py-2 rounded-md bg-white text-guinda font-bold">Salir</button>
-        </form>
+        <div class="mt-2 pt-3 border-t border-white/15 flex items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-full bg-dorado text-guinda-dark font-bold flex items-center justify-center">{{ user.username|first|upper }}</span>
+            <span class="font-normal">{{ user.username }} <span class="text-white/60">· {{ user.get_role_display }}</span></span>
+          </span>
+          <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="px-4 py-2 rounded-lg bg-white text-guinda font-semibold">Salir</button>
+          </form>
+        </div>
       {% else %}
-        <a href="{% url 'login' %}" class="py-2">Iniciar Sesión</a>
-        <a href="{% url 'register' %}" class="mt-1 px-4 py-2 rounded-md bg-white text-guinda font-bold text-center">Registrarse</a>
+        <div class="mt-2 pt-3 border-t border-white/15 grid grid-cols-2 gap-2">
+          <a href="{% url 'login' %}" class="py-2.5 rounded-lg border border-white/30 text-center">Iniciar sesión</a>
+          <a href="{% url 'register' %}" class="py-2.5 rounded-lg bg-white text-guinda text-center">Crear cuenta</a>
+        </div>
       {% endif %}
     </div>
   </div>
 </nav>
 
 {% if messages %}
-  <div class="max-w-7xl mx-auto w-full px-6 mt-4 space-y-2">
+  <div class="contenedor mt-5 space-y-2" id="mensajes">
     {% for message in messages %}
-      <div class="flex items-start justify-between gap-4 rounded-lg px-4 py-3 text-sm font-medium border
-        {% if message.tags == 'success' %}bg-green-50 text-green-800 border-green-200
-        {% elif message.tags == 'error' %}bg-red-50 text-red-800 border-red-200
-        {% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200
-        {% else %}bg-guinda-light text-guinda border-guinda/20{% endif %}" role="alert">
-        <span>{{ message }}</span>
-        <button type="button" onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100" aria-label="Cerrar">&times;</button>
+      <div class="mensaje flex items-start gap-3 rounded-xl border bg-white px-4 py-3 text-sm shadow-sm transition-opacity duration-500
+        {% if message.tags == 'success' %}border-emerald-200 text-emerald-800
+        {% elif message.tags == 'error' %}border-red-200 text-red-800
+        {% elif message.tags == 'warning' %}border-amber-200 text-amber-800
+        {% else %}border-stone-200 text-stone-700{% endif %}"
+        role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" data-tipo="{{ message.tags }}">
+        <span class="mt-0.5 shrink-0
+          {% if message.tags == 'success' %}text-emerald-600{% elif message.tags == 'error' %}text-red-600{% elif message.tags == 'warning' %}text-amber-600{% else %}text-stone-500{% endif %}">
+          {% if message.tags == 'success' %}{% include 'adopciones/includes/icono.html' with nombre='check' clase='w-4 h-4' %}
+          {% elif message.tags == 'error' or message.tags == 'warning' %}{% include 'adopciones/includes/icono.html' with nombre='alerta' clase='w-4 h-4' %}
+          {% else %}{% include 'adopciones/includes/icono.html' with nombre='info' clase='w-4 h-4' %}{% endif %}
+        </span>
+        <span class="flex-1 font-medium">{{ message }}</span>
+        <button type="button" class="shrink-0 text-stone-400 hover:text-stone-700" aria-label="Cerrar" onclick="this.parentElement.remove()">
+          {% include 'adopciones/includes/icono.html' with nombre='cerrar' clase='w-4 h-4' %}
+        </button>
       </div>
     {% endfor %}
   </div>
@@ -107,24 +181,59 @@
 
 <main class="flex-1">{% block content %}{% endblock %}</main>
 
-<footer id="contacto" class="bg-guinda-dark text-white/80 mt-20">
-  <div class="max-w-7xl mx-auto px-6 py-10 grid md:grid-cols-3 gap-6 text-sm">
-    <div><p class="font-titulo font-extrabold text-white text-lg">Adopta Huellas</p>
-         <p class="mt-2">Padrón de adopción de animales rescatados.</p></div>
-    <div><p class="font-bold text-white">Contacto</p>
-         <p class="mt-2">Tijuana, Baja California</p><p>contacto@adoptahuellas.mx</p></div>
-    <div><p class="font-bold text-white">Aviso de privacidad</p>
-         <p class="mt-2">Tus datos solo se usan para el proceso de adopción.</p></div>
+<footer id="contacto" class="mt-20 bg-stone-900 text-stone-400">
+  <div class="contenedor py-12 grid gap-8 md:grid-cols-4 text-sm">
+    <div class="md:col-span-2">
+      <a href="{% url 'home' %}" class="inline-flex items-center gap-2 text-white">
+        <span class="text-dorado">{% include 'adopciones/includes/icono.html' with nombre='huella' clase='w-5 h-5' %}</span>
+        <span class="font-titulo font-extrabold text-lg">Adopta Huellas</span>
+      </a>
+      <p class="mt-3 max-w-sm leading-relaxed">Adopción de mascotas de refugios de Tijuana y tienda de artículos para mascotas.</p>
+    </div>
+    <div>
+      <p class="font-semibold text-white">Secciones</p>
+      <ul class="mt-3 space-y-2">
+        <li><a href="{% url 'home' %}" class="hover:text-white">Mascotas en adopción</a></li>
+        <li><a href="{% url 'product_list' %}" class="hover:text-white">Tienda</a></li>
+        {% if not user.is_authenticated %}<li><a href="{% url 'register' %}" class="hover:text-white">Crear cuenta</a></li>{% endif %}
+      </ul>
+    </div>
+    <div>
+      <p class="font-semibold text-white">Contacto</p>
+      <ul class="mt-3 space-y-2">
+        <li class="flex items-center gap-2">{% include 'adopciones/includes/icono.html' with nombre='ubicacion' clase='w-4 h-4' %} Tijuana, Baja California</li>
+        <li class="flex items-center gap-2">{% include 'adopciones/includes/icono.html' with nombre='correo' clase='w-4 h-4' %} <a href="mailto:contacto@adoptahuellas.mx" class="hover:text-white">contacto@adoptahuellas.mx</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-white/10">
+    <div class="contenedor py-5 flex flex-col sm:flex-row gap-2 justify-between text-xs">
+      <p>© {% now "Y" %} Adopta Huellas</p>
+      <p>Tus datos solo se usan para el proceso de adopción.</p>
+    </div>
   </div>
 </footer>
+{% endwith %}
 
 <script>
-  const menuBtn = document.getElementById('menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  menuBtn.addEventListener('click', () => {
-    const open = mobileMenu.classList.toggle('hidden') === false;
-    menuBtn.setAttribute('aria-expanded', open);
-  });
+  (function () {
+    const boton = document.getElementById('menu-btn');
+    const menu = document.getElementById('menu-movil');
+    if (boton && menu) {
+      boton.addEventListener('click', function () {
+        const abierto = menu.classList.toggle('hidden') === false;
+        boton.setAttribute('aria-expanded', abierto);
+      });
+    }
+    // Los avisos de éxito e información se ocultan solos; los errores se quedan.
+    document.querySelectorAll('.mensaje[data-tipo="success"], .mensaje[data-tipo="info"]').forEach(function (el) {
+      setTimeout(function () {
+        el.style.opacity = '0';
+        setTimeout(function () { el.remove(); }, 500);
+      }, 6000);
+    });
+  })();
 </script>
+{% block scripts %}{% endblock %}
 </body>
 </html>
