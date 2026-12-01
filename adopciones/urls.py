@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_tienda
+from . import views, views_dashboard, views_tienda
 
 urlpatterns = [
     # Público y login
@@ -20,13 +20,16 @@ urlpatterns = [
     path('tienda/', views_tienda.product_list, name='product_list'),
     path('tienda/<uuid:pk>/agregar/', views_tienda.add_to_cart, name='add_to_cart'),
 
+    # Sprint 4: detalle de producto (Mariano)
+    path('tienda/producto/<uuid:pk>/', views_tienda.product_detail, name='product_detail'),
+
     # Sprint 4: carrito (Lara)
     path('carrito/', views_tienda.cart_detail, name='cart_detail'),
     path('carrito/<uuid:pk>/cantidad/', views_tienda.update_quantity, name='cart_update'),
     path('carrito/<uuid:pk>/eliminar/', views_tienda.remove_item, name='cart_remove'),
 
     # Panel
-    path('dashboard/', views.dashboard, name='dashboard'),
+    path('dashboard/', views_dashboard.dashboard, name='dashboard'),
 
     # Mascotas
     path('manage/pets/', views.pet_list, name='pet_list'),
@@ -34,7 +37,7 @@ urlpatterns = [
     path('manage/pets/<uuid:pk>/edit/', views.pet_update, name='pet_update'),
     path('manage/pets/<uuid:pk>/delete/', views.pet_delete, name='pet_delete'),
 
-    # Solicitudes
+    # Solicitudes (refugio)
     path('manage/requests/', views.shelter_requests, name='shelter_requests'),
     path('manage/requests/<uuid:pk>/approve/', views.request_approve, name='request_approve'),
     path('manage/requests/<uuid:pk>/reject/', views.request_reject, name='request_reject'),
@@ -45,7 +48,7 @@ urlpatterns = [
     path('manage/users/<uuid:pk>/edit/', views.user_update, name='user_update'),
     path('manage/users/<uuid:pk>/delete/', views.user_delete, name='user_delete'),
 
-    # Refugios, especies y razas (van al final por el <str:kind>)
+    # Refugios, especies y razas (SIEMPRE al final por el <str:kind>)
     path('manage/<str:kind>/', views.catalog_list, name='catalog_list'),
     path('manage/<str:kind>/new/', views.catalog_create, name='catalog_create'),
     path('manage/<str:kind>/<uuid:pk>/edit/', views.catalog_update, name='catalog_update'),

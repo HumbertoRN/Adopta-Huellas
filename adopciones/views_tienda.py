@@ -121,3 +121,23 @@ def remove_item(request, pk):
     item.delete()
     messages.success(request, f'"{nombre}" se eliminó de tu carrito.')
     return redirect('cart_detail')
+
+
+# ========== DETALLE DE PRODUCTO (Mariano) ==========
+
+def product_detail(request, pk):
+    producto = get_object_or_404(Producto, pk=pk, disponible=True)
+
+    en_carrito = 0
+    if request.user.is_authenticated:
+        item = ItemCarrito.objects.filter(carrito__usuario=request.user, producto=producto).first()
+        en_carrito = item.cantidad if item else 0
+
+    relacionados = (Producto.objects.filter(disponible=True, categoria=producto.categoria)
+                    .exclude(pk=producto.pk)[:4])
+
+    return render(request, 'adopciones/tienda/producto_detalle.html', {
+        'producto': producto,
+        'en_carrito': en_carrito,
+        'relacionados': relacionados,
+    })
