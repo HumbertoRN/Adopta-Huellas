@@ -28,6 +28,9 @@ urlpatterns = [
     path('carrito/<uuid:pk>/cantidad/', views_tienda.update_quantity, name='cart_update'),
     path('carrito/<uuid:pk>/eliminar/', views_tienda.remove_item, name='cart_remove'),
 
+    # Sprint 4: vaciar carrito (Said)
+    path('carrito/vaciar/', views_tienda.clear_cart, name='cart_clear'),
+
     # Panel
     path('dashboard/', views_dashboard.dashboard, name='dashboard'),
 

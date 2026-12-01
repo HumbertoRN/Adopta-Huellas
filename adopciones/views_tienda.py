@@ -141,3 +141,16 @@ def product_detail(request, pk):
         'en_carrito': en_carrito,
         'relacionados': relacionados,
     })
+
+
+# ========== VACIAR CARRITO (Said) ==========
+
+@login_required
+@require_POST
+def clear_cart(request):
+    borrados, _ = ItemCarrito.objects.filter(carrito__usuario=request.user).delete()
+    if borrados:
+        messages.success(request, 'Vaciaste tu carrito.')
+    else:
+        messages.info(request, 'Tu carrito ya estaba vacío.')
+    return redirect('cart_detail')
