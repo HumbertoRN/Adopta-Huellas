@@ -1,7 +1,9 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import AdoptionRequest, Breed, Pet, Shelter, Species, User
+from .models import AdoptionRequest, Breed, Carrito, ItemCarrito, Pet, Producto, Shelter, Species, User
 
 
 class Sprint3Tests(TestCase):
@@ -119,3 +121,103 @@ class Sprint3Tests(TestCase):
         self.login(self.adopter)
         self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
         self.assertRedirects(self.client.post(reverse('logout')), reverse('home'))
+
+
+class CarritoTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.ana = User.objects.create_user('ana', 'ana@test.com', 'Clave12345!')
+        cls.beto = User.objects.create_user('beto', 'beto@test.com', 'Clave12345!')
+        cls.croquetas = Producto.objects.create(nombre='Croquetas', precio=Decimal('100.00'), existencias=3)
+        cls.pelota = Producto.objects.create(nombre='Pelota', precio=Decimal('50.50'), existencias=10)
+        cls.agotado = Producto.objects.create(nombre='Arena', precio=Decimal('80.00'), existencias=0)
+
+    def agregar(self, producto):
+        return self.client.post(reverse('add_to_cart', args=[producto.id]))
+
+    # --- Agregar productos ---
+
+    def test_agregar_crea_item_con_precio_del_momento(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.croquetas)
+        item = ItemCarrito.objects.get(carrito__usuario=self.ana)
+        self.assertEqual(item.cantidad, 1)
+        self.assertEqual(item.precio_unitario, Decimal('100.00'))
+
+    def test_agregar_dos_veces_incrementa_cantidad(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.croquetas)
+        self.agregar(self.croquetas)
+        self.assertEqual(ItemCarrito.objects.count(), 1)
+        self.assertEqual(ItemCarrito.objects.get().cantidad, 2)
+
+    def test_no_agrega_producto_agotado(self):
+        self.client.force_login(self.ana)
+        response = self.agregar(self.agotado)
+        self.assertFalse(ItemCarrito.objects.exists())
+        self.assertContains(self.client.get(response.url), 'no está disponible')
+
+    def test_no_pasa_de_las_existencias(self):
+        self.client.force_login(self.ana)
+        for _ in range(5):
+            self.agregar(self.croquetas)
+        self.assertEqual(ItemCarrito.objects.get().cantidad, 3)
+
+    # --- Cantidades, eliminar y totales ---
+
+    def test_actualizar_cantidad_y_total(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.croquetas)
+        self.agregar(self.pelota)
+        item = ItemCarrito.objects.get(producto=self.pelota)
+        self.client.post(reverse('cart_update', args=[item.id]), {'accion': 'fijar', 'cantidad': 4})
+        item.refresh_from_db()
+        self.assertEqual(item.cantidad, 4)
+        response = self.client.get(reverse('cart_detail'))
+        self.assertEqual(response.context['total'], Decimal('302.00'))  # 100 + 50.50 x 4
+
+    def test_cantidad_cero_o_mayor_a_existencias_no_se_guarda(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.croquetas)
+        item = ItemCarrito.objects.get()
+        self.client.post(reverse('cart_update', args=[item.id]), {'accion': 'restar'})
+        self.client.post(reverse('cart_update', args=[item.id]), {'accion': 'fijar', 'cantidad': 99})
+        item.refresh_from_db()
+        self.assertEqual(item.cantidad, 1)
+
+    def test_eliminar_producto(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.croquetas)
+        item = ItemCarrito.objects.get()
+        self.client.post(reverse('cart_remove', args=[item.id]))
+        self.assertFalse(ItemCarrito.objects.exists())
+        self.assertContains(self.client.get(reverse('cart_detail')), 'Tu carrito está vacío')
+
+    # --- Persistencia y seguridad ---
+
+    def test_carrito_se_conserva_al_volver_a_iniciar_sesion(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.pelota)
+        self.client.post(reverse('logout'))
+        self.client.login(username='ana', password='Clave12345!')
+        self.assertContains(self.client.get(reverse('cart_detail')), 'Pelota')
+
+    def test_sin_sesion_redirige_al_login(self):
+        response = self.client.get(reverse('cart_detail'))
+        self.assertRedirects(response, '/login/?next=/carrito/')
+
+    def test_no_puede_tocar_el_carrito_de_otro(self):
+        carrito_ana = Carrito.objects.create(usuario=self.ana)
+        item = ItemCarrito.objects.create(carrito=carrito_ana, producto=self.pelota, cantidad=2, precio_unitario=self.pelota.precio)
+        self.client.force_login(self.beto)
+        self.assertNotContains(self.client.get(reverse('cart_detail')), 'Pelota')
+        self.assertEqual(self.client.post(reverse('cart_update', args=[item.id]), {'accion': 'sumar'}).status_code, 403)
+        self.assertEqual(self.client.post(reverse('cart_remove', args=[item.id])).status_code, 403)
+        item.refresh_from_db()
+        self.assertEqual(item.cantidad, 2)
+
+    def test_eliminar_solo_por_post(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.croquetas)
+        item = ItemCarrito.objects.get()
+        self.assertEqual(self.client.get(reverse('cart_remove', args=[item.id])).status_code, 405)
