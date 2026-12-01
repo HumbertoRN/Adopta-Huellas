@@ -221,3 +221,45 @@ class CarritoTests(TestCase):
         self.agregar(self.croquetas)
         item = ItemCarrito.objects.get()
         self.assertEqual(self.client.get(reverse('cart_remove', args=[item.id])).status_code, 405)
+
+    # --- Vaciar carrito ---
+
+    def test_vaciar_carrito_solo_borra_el_propio(self):
+        carrito_beto = Carrito.objects.create(usuario=self.beto)
+        ItemCarrito.objects.create(carrito=carrito_beto, producto=self.pelota, cantidad=1, precio_unitario=self.pelota.precio)
+        self.client.force_login(self.ana)
+        self.agregar(self.croquetas)
+        self.agregar(self.pelota)
+        self.client.post(reverse('cart_clear'))
+        self.assertFalse(ItemCarrito.objects.filter(carrito__usuario=self.ana).exists())
+        self.assertEqual(ItemCarrito.objects.filter(carrito__usuario=self.beto).count(), 1)
+
+    def test_vaciar_solo_por_post_y_con_sesion(self):
+        self.assertRedirects(self.client.post(reverse('cart_clear')), '/login/?next=/carrito/vaciar/')
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(reverse('cart_clear')).status_code, 405)
+
+    # --- Detalle de producto ---
+
+    def test_detalle_muestra_producto_y_cuantos_hay_en_el_carrito(self):
+        self.client.force_login(self.ana)
+        self.agregar(self.pelota)
+        response = self.client.get(reverse('product_detail', args=[self.pelota.id]))
+        self.assertContains(response, 'Pelota')
+        self.assertEqual(response.context['en_carrito'], 1)
+
+    def test_agregar_desde_detalle_regresa_al_detalle(self):
+        self.client.force_login(self.ana)
+        detalle = reverse('product_detail', args=[self.pelota.id])
+        response = self.client.post(reverse('add_to_cart', args=[self.pelota.id]), {'next': detalle})
+        self.assertRedirects(response, detalle)
+
+    def test_no_redirige_a_otro_sitio(self):
+        self.client.force_login(self.ana)
+        response = self.client.post(reverse('add_to_cart', args=[self.pelota.id]), {'next': 'https://sitio-malo.com/'})
+        self.assertRedirects(response, reverse('product_list'))
+
+    def test_producto_no_disponible_da_404(self):
+        self.pelota.disponible = False
+        self.pelota.save()
+        self.assertEqual(self.client.get(reverse('product_detail', args=[self.pelota.id])).status_code, 404)
