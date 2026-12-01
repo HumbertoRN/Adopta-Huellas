@@ -1,0 +1,91 @@
+{% extends 'adopciones/base.html' %}
+
+{% block title %}Mi carrito | Adopta Huellas{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-6 py-10">
+
+  <h1 class="font-titulo text-3xl font-extrabold text-slate-800">Mi carrito</h1>
+
+  {% if items %}
+  <div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase">Producto</th>
+              <th class="px-4 py-3 text-right text-xs font-medium text-slate-500 uppercase">Precio</th>
+              <th class="px-4 py-3 text-center text-xs font-medium text-slate-500 uppercase">Cantidad</th>
+              <th class="px-4 py-3 text-right text-xs font-medium text-slate-500 uppercase">Subtotal</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+          {% for item in items %}
+            <tr>
+              <td class="px-4 py-4">
+                <div class="flex items-center gap-3">
+                  {% if item.producto.imagen %}
+                    <img src="{{ item.producto.imagen.url }}" alt="{{ item.producto.nombre }}" class="w-16 h-16 rounded-lg object-cover">
+                  {% else %}
+                    <span class="inline-flex w-16 h-16 items-center justify-center rounded-lg bg-guinda-light text-2xl">🛍️</span>
+                  {% endif %}
+                  <div>
+                    <p class="font-bold text-slate-900">{{ item.producto.nombre }}</p>
+                    <p class="text-xs text-slate-500">{{ item.producto.existencias }} disponibles</p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-4 text-right whitespace-nowrap">${{ item.precio_unitario }}</td>
+              <td class="px-4 py-4">
+                <form method="POST" action="{% url 'cart_update' item.id %}" class="flex items-center justify-center gap-1">
+                  {% csrf_token %}
+                  <button name="accion" value="fijar" class="order-last ml-1 px-2 h-8 rounded-md bg-slate-100 text-xs font-semibold hover:bg-slate-200">Actualizar</button>
+                  <button name="accion" value="restar" class="w-8 h-8 rounded-md border border-slate-300 font-bold hover:bg-slate-100" aria-label="Quitar uno">−</button>
+                  <input type="number" name="cantidad" value="{{ item.cantidad }}" min="1" max="{{ item.producto.existencias }}"
+                         class="w-14 h-8 text-center border border-slate-300 rounded-md" aria-label="Cantidad">
+                  <button name="accion" value="sumar" class="w-8 h-8 rounded-md border border-slate-300 font-bold hover:bg-slate-100" aria-label="Agregar uno">+</button>
+                </form>
+              </td>
+              <td class="px-4 py-4 text-right font-bold whitespace-nowrap">${{ item.subtotal }}</td>
+              <td class="px-4 py-4 text-right">
+                <form method="POST" action="{% url 'cart_remove' item.id %}"
+                      onsubmit="return confirm('¿Eliminar {{ item.producto.nombre|escapejs }} de tu carrito?');">
+                  {% csrf_token %}
+                  <button class="px-3 py-1.5 text-xs font-semibold rounded-md bg-red-100 text-red-700 hover:bg-red-200">Eliminar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:sticky lg:top-24">
+      <h2 class="font-titulo text-xl font-extrabold text-slate-800">Resumen de compra</h2>
+      <dl class="mt-5 space-y-3 text-sm">
+        <div class="flex justify-between"><dt class="text-slate-500">Productos</dt><dd>{{ cantidad_productos }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Subtotal general</dt><dd>${{ subtotal_general }}</dd></div>
+        <div class="flex justify-between pt-3 border-t border-slate-200 text-lg font-bold"><dt>Total</dt><dd class="text-guinda">${{ total }}</dd></div>
+      </dl>
+      <a href="{% url 'product_list' %}" class="mt-6 block text-center py-2.5 rounded-lg border border-guinda text-guinda font-semibold hover:bg-guinda-light">
+        Seguir comprando
+      </a>
+    </aside>
+  </div>
+
+  {% else %}
+  <div class="mt-8 text-center py-20 bg-white rounded-2xl border border-dashed border-slate-300">
+    <p class="text-6xl mb-3">🛒</p>
+    <h2 class="text-xl font-bold text-slate-700">Tu carrito está vacío</h2>
+    <p class="text-slate-500">Agrega productos desde la tienda para verlos aquí.</p>
+    <a href="{% url 'product_list' %}" class="inline-block mt-6 px-6 py-3 bg-guinda hover:bg-guinda-dark text-white font-semibold rounded-lg">
+      Ir a la tienda
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

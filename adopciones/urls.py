@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_tienda
 
 urlpatterns = [
     # Público y login
@@ -15,6 +15,15 @@ urlpatterns = [
     path('my-requests/', views.my_requests, name='my_requests'),
     path('my-requests/<uuid:pk>/edit/', views.request_update, name='request_update'),
     path('my-requests/<uuid:pk>/cancel/', views.request_cancel, name='request_cancel'),
+
+    # Sprint 4: tienda (Alexis)
+    path('tienda/', views_tienda.product_list, name='product_list'),
+    path('tienda/<uuid:pk>/agregar/', views_tienda.add_to_cart, name='add_to_cart'),
+
+    # Sprint 4: carrito (Lara)
+    path('carrito/', views_tienda.cart_detail, name='cart_detail'),
+    path('carrito/<uuid:pk>/cantidad/', views_tienda.update_quantity, name='cart_update'),
+    path('carrito/<uuid:pk>/eliminar/', views_tienda.remove_item, name='cart_remove'),
 
     # Panel
     path('dashboard/', views.dashboard, name='dashboard'),
