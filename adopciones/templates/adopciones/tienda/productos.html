@@ -11,6 +11,7 @@
     </div>
     <form method="GET" class="flex w-full lg:w-[28rem]" role="search">
       {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+      {% if orden != 'nombre' %}<input type="hidden" name="orden" value="{{ orden }}">{% endif %}
       <label for="buscar-producto" class="sr-only">Buscar producto por nombre</label>
       <div class="relative flex-1">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400">{% include 'adopciones/includes/icono.html' with nombre='buscar' clase='w-4 h-4' %}</span>
@@ -24,16 +25,17 @@
 
 <div class="contenedor py-10">
 
-  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+  <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 mb-8">
     <div class="flex flex-wrap gap-2">
-      <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="chip {% if not categoria %}chip-activo{% endif %}">Todo</a>
-      {% for value, label in categorias %}
-        <a href="?categoria={{ value }}{% if q %}&q={{ q|urlencode }}{% endif %}"
-           class="chip {% if categoria == value %}chip-activo{% endif %}">{{ label }}</a>
+      {% for chip in chips %}
+        <a href="{{ chip.url }}" class="chip gap-2 {% if chip.activo %}chip-activo{% endif %}">
+          {{ chip.label }}
+          <span class="text-xs {% if chip.activo %}text-white/80{% else %}text-stone-400{% endif %}">{{ chip.total }}</span>
+        </a>
       {% endfor %}
     </div>
 
-    <div class="flex items-center gap-3 text-sm">
+    <div class="flex flex-wrap items-center gap-3 text-sm">
       <p class="text-stone-500">
         {{ page_obj.paginator.count }} producto{{ page_obj.paginator.count|pluralize }}
         {% if q %} para «<strong class="text-stone-800">{{ q }}</strong>»{% endif %}
@@ -43,6 +45,18 @@
           {% include 'adopciones/includes/icono.html' with nombre='cerrar' clase='w-3.5 h-3.5' %} Limpiar búsqueda
         </a>
       {% endif %}
+      <form method="GET" class="flex items-center gap-2">
+        {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+        {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+        <label for="orden" class="text-stone-500">Ordenar por</label>
+        <select id="orden" name="orden" onchange="this.form.submit()"
+                class="py-2 pl-3 pr-8 border border-stone-300 rounded-lg bg-white text-sm focus:outline-none focus:border-guinda">
+          {% for clave, etiqueta in ordenes %}
+            <option value="{{ clave }}" {% if orden == clave %}selected{% endif %}>{{ etiqueta }}</option>
+          {% endfor %}
+        </select>
+        <noscript><button class="btn-chico bg-stone-100">Aplicar</button></noscript>
+      </form>
     </div>
   </div>
 

@@ -2,14 +2,23 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from .models import Carrito, ItemCarrito, Producto
 from .utils import filtros_sin_pagina, paginar
 
 PRODUCTOS_POR_PAGINA = 8
+
+ORDENES = {
+    'nombre': ('nombre', 'Nombre (A-Z)'),
+    'precio_asc': ('precio', 'Precio: menor a mayor'),
+    'precio_desc': ('-precio', 'Precio: mayor a menor'),
+    'nuevos': ('-created_at', 'Más nuevos'),
+}
 
 
 # ========== TIENDA (Alexis) ==========
@@ -30,20 +39,44 @@ def filtrar_productos(productos, q='', categoria=''):
     return productos
 
 
+def _url_tienda(**params):
+    """Arma ?q=...&categoria=...&orden=... sin los parámetros vacíos."""
+    limpios = {clave: valor for clave, valor in params.items() if valor}
+    return '?' + urlencode(limpios) if limpios else reverse('product_list')
+
+
 def product_list(request):
     q = request.GET.get('q', '').strip()
     categoria = request.GET.get('categoria', '')
     if categoria not in dict(Producto.CATEGORIA_CHOICES):
         categoria = ''
+    orden = request.GET.get('orden', '')
+    if orden not in ORDENES:
+        orden = 'nombre'
 
-    productos = filtrar_productos(Producto.objects.filter(disponible=True), q, categoria)
+    disponibles = Producto.objects.filter(disponible=True)
+    productos = filtrar_productos(disponibles, q, categoria).order_by(ORDENES[orden][0], 'nombre')
     page_obj = paginar(request, productos, PRODUCTOS_POR_PAGINA)
+
+    # Cuántos productos hay en cada categoría con la búsqueda actual (una sola consulta)
+    conteo = dict(filtrar_productos(disponibles, q)
+                  .order_by()
+                  .values_list('categoria')
+                  .annotate(total=Count('id')))
+    orden_url = '' if orden == 'nombre' else orden
+    chips = [{'label': 'Todo', 'total': sum(conteo.values()), 'activo': not categoria,
+              'url': _url_tienda(q=q, orden=orden_url)}]
+    for value, label in Producto.CATEGORIA_CHOICES:
+        chips.append({'label': label, 'total': conteo.get(value, 0), 'activo': categoria == value,
+                      'url': _url_tienda(q=q, categoria=value, orden=orden_url)})
 
     return render(request, 'adopciones/tienda/productos.html', {
         'page_obj': page_obj,
-        'categorias': Producto.CATEGORIA_CHOICES,
+        'chips': chips,
+        'ordenes': [(clave, etiqueta) for clave, (_, etiqueta) in ORDENES.items()],
         'q': q,
         'categoria': categoria,
+        'orden': orden,
         'filtros': filtros_sin_pagina(request),
     })
 
