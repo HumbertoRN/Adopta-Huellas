@@ -1,7 +1,8 @@
 from django.contrib import messages
-from django.db.models import Sum, Value
+from django.db.models import ProtectedError, Sum, Value
 from django.db.models.functions import Coalesce
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from .forms import ProductoForm
 from .models import Producto
@@ -62,4 +63,43 @@ def producto_create(request):
         messages.error(request, 'Revisa los campos marcados en rojo.')
     return render(request, 'adopciones/productos/producto_form.html', {
         'form': form, 'title': 'Registrar producto',
+    })
+
+
+@admin_required
+def producto_update(request, pk):
+    producto = get_object_or_404(Producto, pk=pk)
+    form = ProductoForm(request.POST or None, request.FILES or None, instance=producto)
+    if request.method == 'POST':
+        if form.is_valid():
+            producto = form.save()
+            messages.success(request, f'Se guardaron los cambios de "{producto.nombre}".')
+            if producto.agotado:
+                messages.warning(request, f'"{producto.nombre}" quedó sin existencias: aparecerá como agotado.')
+            elif producto.stock_bajo:
+                messages.warning(request, f'"{producto.nombre}" tiene stock bajo ({producto.existencias} piezas).')
+            return redirect('producto_admin_list')
+        messages.error(request, 'Revisa los campos marcados en rojo.')
+    return render(request, 'adopciones/productos/producto_form.html', {
+        'form': form, 'title': f'Editar "{producto.nombre}"', 'producto': producto,
+    })
+
+
+@admin_required
+def producto_delete(request, pk):
+    producto = get_object_or_404(Producto, pk=pk)
+    if request.method == 'POST':
+        nombre = producto.nombre
+        try:
+            producto.delete()
+            messages.success(request, f'Se eliminó el producto "{nombre}".')
+        except ProtectedError:
+            messages.error(request, f'No se puede eliminar "{nombre}" porque ya tiene ventas registradas. '
+                                    'Si ya no lo vendes, edítalo y desmarca "Visible en la tienda".')
+        return redirect('producto_admin_list')
+    return render(request, 'adopciones/confirm_delete.html', {
+        'object': producto,
+        'kind': 'el producto',
+        'cancel_url': reverse('producto_admin_list'),
+        'warning': 'También se quitará de los carritos donde esté. Si ya tiene ventas no se podrá eliminar.',
     })

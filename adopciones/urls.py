@@ -59,6 +59,8 @@ urlpatterns = [
     # Sprint 5: administrar productos (Mariano)
     path('manage/productos/', views_productos.producto_admin_list, name='producto_admin_list'),
     path('manage/productos/new/', views_productos.producto_create, name='producto_create'),
+    path('manage/productos/<uuid:pk>/edit/', views_productos.producto_update, name='producto_update'),
+    path('manage/productos/<uuid:pk>/delete/', views_productos.producto_delete, name='producto_delete'),
 
     # Refugios, especies y razas (SIEMPRE al final por el <str:kind>)
     path('manage/<str:kind>/', views.catalog_list, name='catalog_list'),
