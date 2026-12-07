@@ -2,12 +2,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .models import Carrito, ItemCarrito, Producto
+from .utils import filtros_sin_pagina, paginar
+
+PRODUCTOS_POR_PAGINA = 8
 
 
 # ========== TIENDA (Alexis) ==========
@@ -19,19 +21,30 @@ def _volver(request):
     return redirect('product_list')
 
 
-def product_list(request):
-    productos = Producto.objects.filter(disponible=True)
-
-    q = request.GET.get('q', '').strip()
-    categoria = request.GET.get('categoria', '')
+def filtrar_productos(productos, q='', categoria=''):
+    """Aplica la búsqueda por nombre y el filtro de categoría (se pueden combinar)."""
     if q:
-        productos = productos.filter(Q(nombre__icontains=q) | Q(descripcion__icontains=q))
+        productos = productos.filter(nombre__icontains=q)
     if categoria:
         productos = productos.filter(categoria=categoria)
+    return productos
+
+
+def product_list(request):
+    q = request.GET.get('q', '').strip()
+    categoria = request.GET.get('categoria', '')
+    if categoria not in dict(Producto.CATEGORIA_CHOICES):
+        categoria = ''
+
+    productos = filtrar_productos(Producto.objects.filter(disponible=True), q, categoria)
+    page_obj = paginar(request, productos, PRODUCTOS_POR_PAGINA)
 
     return render(request, 'adopciones/tienda/productos.html', {
-        'productos': productos,
+        'page_obj': page_obj,
         'categorias': Producto.CATEGORIA_CHOICES,
+        'q': q,
+        'categoria': categoria,
+        'filtros': filtros_sin_pagina(request),
     })
 
 

@@ -9,12 +9,12 @@
       <h1 class="titulo-pagina sm:text-4xl">Tienda</h1>
       <p class="mt-2 text-stone-500">Alimento, juguetes, accesorios y artículos de higiene para tu mascota.</p>
     </div>
-    <form method="GET" class="flex w-full lg:w-96" role="search">
-      {% if request.GET.categoria %}<input type="hidden" name="categoria" value="{{ request.GET.categoria }}">{% endif %}
-      <label for="buscar-producto" class="sr-only">Buscar producto</label>
+    <form method="GET" class="flex w-full lg:w-[28rem]" role="search">
+      {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+      <label for="buscar-producto" class="sr-only">Buscar producto por nombre</label>
       <div class="relative flex-1">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400">{% include 'adopciones/includes/icono.html' with nombre='buscar' clase='w-4 h-4' %}</span>
-        <input id="buscar-producto" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Buscar producto"
+        <input id="buscar-producto" type="search" name="q" value="{{ q }}" placeholder="Buscar producto por nombre"
                class="w-full pl-9 pr-4 py-2.5 border border-stone-300 rounded-l-lg bg-white placeholder:text-stone-400 focus:outline-none focus:border-guinda focus:ring-2 focus:ring-guinda/20">
       </div>
       <button type="submit" class="px-5 rounded-r-lg bg-guinda text-white text-sm font-semibold hover:bg-guinda-dark">Buscar</button>
@@ -24,16 +24,30 @@
 
 <div class="contenedor py-10">
 
-  <div class="flex flex-wrap gap-2 mb-8">
-    <a href="?{% if request.GET.q %}q={{ request.GET.q|urlencode }}{% endif %}" class="chip {% if not request.GET.categoria %}chip-activo{% endif %}">Todo</a>
-    {% for value, label in categorias %}
-      <a href="?categoria={{ value }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}"
-         class="chip {% if request.GET.categoria == value %}chip-activo{% endif %}">{{ label }}</a>
-    {% endfor %}
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+    <div class="flex flex-wrap gap-2">
+      <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="chip {% if not categoria %}chip-activo{% endif %}">Todo</a>
+      {% for value, label in categorias %}
+        <a href="?categoria={{ value }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+           class="chip {% if categoria == value %}chip-activo{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="flex items-center gap-3 text-sm">
+      <p class="text-stone-500">
+        {{ page_obj.paginator.count }} producto{{ page_obj.paginator.count|pluralize }}
+        {% if q %} para «<strong class="text-stone-800">{{ q }}</strong>»{% endif %}
+      </p>
+      {% if q or categoria %}
+        <a href="{% url 'product_list' %}" class="btn-chico bg-stone-100 text-stone-700 hover:bg-stone-200">
+          {% include 'adopciones/includes/icono.html' with nombre='cerrar' clase='w-3.5 h-3.5' %} Limpiar búsqueda
+        </a>
+      {% endif %}
+    </div>
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-    {% for p in productos %}
+    {% for p in page_obj %}
       <div class="group flex flex-col tarjeta overflow-hidden hover:shadow-lg transition-shadow">
         <a href="{% url 'product_detail' p.id %}" class="relative aspect-square bg-stone-100 flex items-center justify-center overflow-hidden">
           {% if p.imagen %}
@@ -75,11 +89,13 @@
         <span class="inline-flex text-stone-300">{% include 'adopciones/includes/icono.html' with nombre='bolsa' clase='w-12 h-12' %}</span>
         <h2 class="mt-3 text-lg font-bold text-stone-700">No hay productos que coincidan</h2>
         <p class="mt-1 text-stone-500">Prueba con otra búsqueda o categoría.</p>
-        {% if request.GET.q or request.GET.categoria %}
-          <a href="{% url 'product_list' %}" class="mt-5 btn-secundario">Quitar filtros</a>
+        {% if q or categoria %}
+          <a href="{% url 'product_list' %}" class="mt-5 btn-secundario">Limpiar búsqueda</a>
         {% endif %}
       </div>
     {% endfor %}
   </div>
+
+  {% include 'adopciones/includes/paginacion.html' with page_obj=page_obj filtros=filtros %}
 </div>
 {% endblock %}
