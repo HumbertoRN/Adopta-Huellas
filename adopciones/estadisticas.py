@@ -1,4 +1,4 @@
-"""Estadísticas para el dashboard. Cada función hace una sola consulta con aggregate()."""
+# Números del dashboard
 from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
@@ -39,8 +39,8 @@ def resumen_tienda():
     }
 
 
+# Agotados y con stock bajo, primero los que tienen menos
 def productos_por_resurtir(limite=5):
-    """Productos agotados o con stock bajo, primero los que tienen menos piezas."""
     return (Producto.objects
             .filter(existencias__lte=Producto.STOCK_BAJO)
             .order_by('existencias', 'nombre')[:limite])

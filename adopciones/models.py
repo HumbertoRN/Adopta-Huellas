@@ -187,7 +187,7 @@ class Breed(models.Model):
         return f"{self.name} ({self.species.name})"
 
 
-# PRODUCTO (tienda para mascotas)
+# PRODUCTO
 
 class Producto(models.Model):
     CATEGORIA_CHOICES = [
@@ -210,7 +210,7 @@ class Producto(models.Model):
     class Meta:
         ordering = ['nombre']
 
-    # Con esta cantidad o menos el producto se considera con "stock bajo"
+    # 5 piezas o menos es stock bajo
     STOCK_BAJO = 5
 
     def __str__(self):
@@ -229,7 +229,7 @@ class Producto(models.Model):
         return 0 < self.existencias <= self.STOCK_BAJO
 
 
-# CARRITO (uno por usuario)
+# CARRITO
 
 class Carrito(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -262,7 +262,7 @@ class ItemCarrito(models.Model):
     class Meta:
         ordering = ['added_at']
         constraints = [
-            # Un producto solo aparece una vez por carrito (si se repite, sube la cantidad)
+            # Un producto solo una vez por carrito
             models.UniqueConstraint(fields=['carrito', 'producto'], name='unique_producto_por_carrito'),
             models.CheckConstraint(condition=Q(cantidad__gte=1), name='cantidad_mayor_que_cero'),
         ]
@@ -277,7 +277,7 @@ class ItemCarrito(models.Model):
         return self.precio_unitario * self.cantidad
 
 
-# PEDIDO (se crea cuando el usuario confirma la compra del carrito)
+# PEDIDO
 
 class Pedido(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -296,12 +296,12 @@ class Pedido(models.Model):
         return str(self.id)[:8].upper()
 
 
-# DETALLE_PEDIDO (productos de cada pedido, con el precio con el que se vendieron)
+# DETALLE_PEDIDO
 
 class DetallePedido(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     pedido = models.ForeignKey('Pedido', on_delete=models.CASCADE, related_name='detalles')
-    # PROTECT: un producto que ya se vendió no se puede borrar (se marca como no disponible)
+    # Si ya se vendió no se puede borrar
     producto = models.ForeignKey('Producto', on_delete=models.PROTECT, related_name='ventas')
     cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)

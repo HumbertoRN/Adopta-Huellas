@@ -1,24 +1,32 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, ProtectedError, Q
+from django.db.models import Count, Prefetch, ProtectedError, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from .estadisticas import productos_por_resurtir, resumen_mascotas, resumen_solicitudes, resumen_tienda
 from .forms import (
-    AdoptionRequestForm, BreedForm, PetForm, RegisterForm, ShelterForm, SpeciesForm, UserRoleForm,
+    AdoptionRequestForm, BreedForm, PetForm, ProductoForm, RegisterForm, ShelterForm, SpeciesForm, UserRoleForm,
 )
-from .models import Adoption, AdoptionRequest, Breed, Pet, PetImage, Shelter, Species, User
+from .models import (
+    Adoption, AdoptionRequest, Breed, Carrito, DetallePedido, ItemCarrito, Pedido, Pet, PetImage, Producto,
+    Shelter, Species, User,
+)
 from .permissions import (
     ADOPTER, SHELTER_ADMIN, admin_required, check_can_manage_pet, is_admin, role_required,
 )
+from .stock import SinExistencias, descontar_existencias, producto_bloqueado, validar_cantidad
+from .utils import filtros_sin_pagina, paginar
 
 
 # ===== Público y login =====
@@ -548,4 +556,346 @@ def user_delete(request, pk):
     return render(request, 'adopciones/confirm_delete.html', {
         'object': target, 'kind': 'al usuario', 'cancel_url': reverse('user_list'),
         'warning': 'También se eliminarán sus solicitudes y favoritos.',
+    })
+
+
+# ===== Tienda =====
+
+PRODUCTOS_POR_PAGINA = 8
+
+ORDENES = {
+    'nombre': ('nombre', 'Nombre (A-Z)'),
+    'precio_asc': ('precio', 'Precio: menor a mayor'),
+    'precio_desc': ('-precio', 'Precio: mayor a menor'),
+    'nuevos': ('-created_at', 'Más nuevos'),
+}
+
+
+def _volver(request):
+    destino = request.POST.get('next', '')
+    if destino and url_has_allowed_host_and_scheme(destino, {request.get_host()}):
+        return redirect(destino)
+    return redirect('product_list')
+
+
+# Busca por nombre y filtra por categoría
+def filtrar_productos(productos, q='', categoria=''):
+    if q:
+        productos = productos.filter(nombre__icontains=q)
+    if categoria:
+        productos = productos.filter(categoria=categoria)
+    return productos
+
+
+# Link de la tienda sin parámetros vacíos
+def _url_tienda(**params):
+    limpios = {clave: valor for clave, valor in params.items() if valor}
+    return '?' + urlencode(limpios) if limpios else reverse('product_list')
+
+
+def product_list(request):
+    q = request.GET.get('q', '').strip()
+    categoria = request.GET.get('categoria', '')
+    if categoria not in dict(Producto.CATEGORIA_CHOICES):
+        categoria = ''
+    orden = request.GET.get('orden', '')
+    if orden not in ORDENES:
+        orden = 'nombre'
+
+    disponibles = Producto.objects.filter(disponible=True)
+    productos = filtrar_productos(disponibles, q, categoria).order_by(ORDENES[orden][0], 'nombre')
+    page_obj = paginar(request, productos, PRODUCTOS_POR_PAGINA)
+
+    # Cuántos productos hay en cada categoría
+    conteo = dict(filtrar_productos(disponibles, q)
+                  .order_by()
+                  .values_list('categoria')
+                  .annotate(total=Count('id')))
+    orden_url = '' if orden == 'nombre' else orden
+    chips = [{'label': 'Todo', 'total': sum(conteo.values()), 'activo': not categoria,
+              'url': _url_tienda(q=q, orden=orden_url)}]
+    for value, label in Producto.CATEGORIA_CHOICES:
+        chips.append({'label': label, 'total': conteo.get(value, 0), 'activo': categoria == value,
+                      'url': _url_tienda(q=q, categoria=value, orden=orden_url)})
+
+    return render(request, 'adopciones/tienda/productos.html', {
+        'page_obj': page_obj,
+        'chips': chips,
+        'ordenes': [(clave, etiqueta) for clave, (_, etiqueta) in ORDENES.items()],
+        'q': q,
+        'categoria': categoria,
+        'orden': orden,
+        'filtros': filtros_sin_pagina(request),
+    })
+
+
+@login_required
+@require_POST
+def add_to_cart(request, pk):
+    get_object_or_404(Producto, pk=pk)
+    carrito, _ = Carrito.objects.get_or_create(usuario=request.user)
+
+    with transaction.atomic():
+        producto = producto_bloqueado(pk)
+        item = ItemCarrito.objects.filter(carrito=carrito, producto=producto).first()
+        nueva_cantidad = item.cantidad + 1 if item else 1
+
+        error = validar_cantidad(producto, nueva_cantidad)
+        if error:
+            if item and producto.se_puede_comprar:
+                error = f'Ya tienes las {producto.existencias} piezas disponibles de "{producto.nombre}" en tu carrito.'
+            messages.warning(request, error)
+            return _volver(request)
+
+        if item:
+            item.cantidad = nueva_cantidad
+            item.save(update_fields=['cantidad'])
+        else:
+            ItemCarrito.objects.create(carrito=carrito, producto=producto,
+                                       cantidad=1, precio_unitario=producto.precio)
+
+    messages.success(request, f'"{producto.nombre}" se agregó a tu carrito.')
+    return _volver(request)
+
+
+def product_detail(request, pk):
+    producto = get_object_or_404(Producto, pk=pk, disponible=True)
+
+    en_carrito = 0
+    if request.user.is_authenticated:
+        en_carrito = (ItemCarrito.objects.filter(carrito__usuario=request.user, producto=producto)
+                      .values_list('cantidad', flat=True).first()) or 0
+
+    relacionados = (Producto.objects.filter(disponible=True, categoria=producto.categoria)
+                    .exclude(pk=producto.pk)[:4])
+
+    return render(request, 'adopciones/tienda/producto_detalle.html', {
+        'producto': producto,
+        'en_carrito': en_carrito,
+        'tope_alcanzado': en_carrito >= producto.existencias > 0,
+        'relacionados': relacionados,
+    })
+
+
+# ===== Carrito =====
+
+def _item_del_usuario(request, pk):
+    item = get_object_or_404(ItemCarrito.objects.select_related('carrito', 'producto'), pk=pk)
+    if item.carrito.usuario_id != request.user.id:
+        raise PermissionDenied('Este producto pertenece al carrito de otro usuario.')
+    return item
+
+
+@login_required
+def cart_detail(request):
+    carrito, _ = Carrito.objects.get_or_create(usuario=request.user)
+    items = list(carrito.items.select_related('producto'))
+    # Revisa si el stock cambió desde que se agregó al carrito
+    for item in items:
+        item.problema = validar_cantidad(item.producto, item.cantidad)
+    total = sum((item.subtotal for item in items), 0)
+    return render(request, 'adopciones/carrito/carrito.html', {
+        'items': items,
+        'subtotal_general': total,
+        'total': total,
+        'cantidad_productos': sum(item.cantidad for item in items),
+        'hay_problemas': any(item.problema for item in items),
+    })
+
+
+@login_required
+@require_POST
+def update_quantity(request, pk):
+    item = _item_del_usuario(request, pk)
+    accion = request.POST.get('accion')
+
+    if accion == 'sumar':
+        nueva = item.cantidad + 1
+    elif accion == 'restar':
+        nueva = item.cantidad - 1
+    else:
+        try:
+            nueva = int(request.POST.get('cantidad', ''))
+        except ValueError:
+            messages.error(request, 'Escribe una cantidad válida.')
+            return redirect('cart_detail')
+
+    error = validar_cantidad(item.producto, nueva)
+    if error:
+        messages.error(request, error)
+    else:
+        item.cantidad = nueva
+        item.save(update_fields=['cantidad'])
+        messages.success(request, f'Cantidad de "{item.producto.nombre}" actualizada a {nueva}.')
+    return redirect('cart_detail')
+
+
+@login_required
+@require_POST
+def remove_item(request, pk):
+    item = _item_del_usuario(request, pk)
+    nombre = item.producto.nombre
+    item.delete()
+    messages.success(request, f'"{nombre}" se eliminó de tu carrito.')
+    return redirect('cart_detail')
+
+
+@login_required
+@require_POST
+def clear_cart(request):
+    borrados, _ = ItemCarrito.objects.filter(carrito__usuario=request.user).delete()
+    if borrados:
+        messages.success(request, 'Vaciaste tu carrito.')
+    else:
+        messages.info(request, 'Tu carrito ya estaba vacío.')
+    return redirect('cart_detail')
+
+
+# ===== Compras y pedidos =====
+
+@login_required
+@require_POST
+def checkout(request):
+    items = list(ItemCarrito.objects.filter(carrito__usuario=request.user).select_related('producto'))
+    if not items:
+        messages.info(request, 'Tu carrito está vacío.')
+        return redirect('cart_detail')
+
+    try:
+        # Si algo ya no tiene stock no se guarda nada
+        with transaction.atomic():
+            pedido = Pedido.objects.create(usuario=request.user)
+            detalles = []
+            total = Decimal('0.00')
+            for item in items:
+                descontar_existencias(item.producto, item.cantidad)
+                detalles.append(DetallePedido(pedido=pedido, producto=item.producto,
+                                              cantidad=item.cantidad, precio_unitario=item.precio_unitario))
+                total += item.subtotal
+            DetallePedido.objects.bulk_create(detalles)
+            pedido.total = total
+            pedido.save(update_fields=['total'])
+            ItemCarrito.objects.filter(pk__in=[item.pk for item in items]).delete()
+    except SinExistencias as error:
+        messages.error(request, f'{error} Ajusta la cantidad en tu carrito e intenta de nuevo.')
+        return redirect('cart_detail')
+
+    messages.success(request, f'¡Compra confirmada! Pedido {pedido.folio} por ${pedido.total}.')
+    return redirect('pedido_detalle', pk=pedido.pk)
+
+
+@login_required
+def mis_pedidos(request):
+    pedidos = (Pedido.objects.filter(usuario=request.user)
+               .annotate(num_productos=Count('detalles'), piezas=Sum('detalles__cantidad'))
+               .order_by('-created_at'))
+    return render(request, 'adopciones/pedidos/mis_pedidos.html', {
+        'page_obj': paginar(request, pedidos, 10),
+    })
+
+
+@login_required
+def pedido_detalle(request, pk):
+    # Cada quien ve solo sus pedidos
+    pedido = get_object_or_404(
+        Pedido.objects.prefetch_related(
+            Prefetch('detalles', queryset=DetallePedido.objects.select_related('producto'))),
+        pk=pk, usuario=request.user,
+    )
+    return render(request, 'adopciones/pedidos/pedido_detalle.html', {'pedido': pedido})
+
+
+# ===== Productos (administrador) =====
+
+PRODUCTOS_POR_PAGINA_ADMIN = 10
+
+ESTADOS_STOCK = [
+    ('disponible', 'Con existencias'),
+    ('bajo', 'Stock bajo'),
+    ('agotado', 'Agotado'),
+]
+
+
+def filtrar_por_stock(productos, estado):
+    if estado == 'disponible':
+        return productos.filter(existencias__gt=Producto.STOCK_BAJO)
+    if estado == 'bajo':
+        return productos.filter(existencias__gt=0, existencias__lte=Producto.STOCK_BAJO)
+    if estado == 'agotado':
+        return productos.filter(existencias=0)
+    return productos
+
+
+@admin_required
+def producto_admin_list(request):
+    q = request.GET.get('q', '').strip()
+    categoria = request.GET.get('categoria', '')
+    estado = request.GET.get('estado', '')
+
+    # Cada producto trae cuántas piezas se han vendido
+    productos = (Producto.objects.annotate(vendidos=Coalesce(Sum('ventas__cantidad'), Value(0)))
+                 .order_by('nombre'))
+    productos = filtrar_productos(productos, q, categoria)
+    productos = filtrar_por_stock(productos, estado)
+
+    return render(request, 'adopciones/productos/producto_list.html', {
+        'page_obj': paginar(request, productos, PRODUCTOS_POR_PAGINA_ADMIN),
+        'categorias': Producto.CATEGORIA_CHOICES,
+        'estados': ESTADOS_STOCK,
+        'filtros': filtros_sin_pagina(request),
+    })
+
+
+@admin_required
+def producto_create(request):
+    form = ProductoForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST':
+        if form.is_valid():
+            producto = form.save()
+            messages.success(request, f'Se registró el producto "{producto.nombre}".')
+            if producto.agotado:
+                messages.warning(request, f'"{producto.nombre}" se registró sin existencias: aparecerá como agotado.')
+            return redirect('producto_admin_list')
+        messages.error(request, 'Revisa los campos marcados en rojo.')
+    return render(request, 'adopciones/productos/producto_form.html', {
+        'form': form, 'title': 'Registrar producto',
+    })
+
+
+@admin_required
+def producto_update(request, pk):
+    producto = get_object_or_404(Producto, pk=pk)
+    form = ProductoForm(request.POST or None, request.FILES or None, instance=producto)
+    if request.method == 'POST':
+        if form.is_valid():
+            producto = form.save()
+            messages.success(request, f'Se guardaron los cambios de "{producto.nombre}".')
+            if producto.agotado:
+                messages.warning(request, f'"{producto.nombre}" quedó sin existencias: aparecerá como agotado.')
+            elif producto.stock_bajo:
+                messages.warning(request, f'"{producto.nombre}" tiene stock bajo ({producto.existencias} piezas).')
+            return redirect('producto_admin_list')
+        messages.error(request, 'Revisa los campos marcados en rojo.')
+    return render(request, 'adopciones/productos/producto_form.html', {
+        'form': form, 'title': f'Editar "{producto.nombre}"', 'producto': producto,
+    })
+
+
+@admin_required
+def producto_delete(request, pk):
+    producto = get_object_or_404(Producto, pk=pk)
+    if request.method == 'POST':
+        nombre = producto.nombre
+        try:
+            producto.delete()
+            messages.success(request, f'Se eliminó el producto "{nombre}".')
+        except ProtectedError:
+            messages.error(request, f'No se puede eliminar "{nombre}" porque ya tiene ventas registradas. '
+                                    'Si ya no lo vendes, edítalo y desmarca "Visible en la tienda".')
+        return redirect('producto_admin_list')
+    return render(request, 'adopciones/confirm_delete.html', {
+        'object': producto,
+        'kind': 'el producto',
+        'cancel_url': reverse('producto_admin_list'),
+        'warning': 'También se quitará de los carritos donde esté. Si ya tiene ventas no se podrá eliminar.',
     })

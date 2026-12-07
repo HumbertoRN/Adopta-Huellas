@@ -1,8 +1,4 @@
-{% comment %}
-Paginación reutilizable.
-Uso: {% include 'adopciones/includes/paginacion.html' with page_obj=page_obj filtros=filtros %}
-"filtros" son los parámetros de búsqueda actuales (sin ?page=) para no perderlos al cambiar de página.
-{% endcomment %}
+{# Paginación: recibe page_obj y los filtros actuales #}
 {% if page_obj.has_other_pages %}
 <nav class="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm" aria-label="Paginación">
   <p class="text-stone-500">
