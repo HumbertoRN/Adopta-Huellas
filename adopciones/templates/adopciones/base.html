@@ -78,6 +78,7 @@
         {% if user.role == 'ADOPTER' %}
           <a href="{% url 'my_requests' %}" class="nav-link {% if u == 'my_requests' or u == 'request_update' %}nav-link-activo{% endif %}">Mis solicitudes</a>
         {% endif %}
+        <a href="{% url 'mis_pedidos' %}" class="nav-link {% if u == 'mis_pedidos' or u == 'pedido_detalle' %}nav-link-activo{% endif %}">Mis pedidos</a>
       {% endif %}
     </div>
 
@@ -135,6 +136,7 @@
         {% if user.role == 'ADOPTER' %}
           <a href="{% url 'my_requests' %}" class="py-2.5 {% if u == 'my_requests' %}text-dorado{% endif %}">Mis solicitudes</a>
         {% endif %}
+        <a href="{% url 'mis_pedidos' %}" class="py-2.5 {% if u == 'mis_pedidos' or u == 'pedido_detalle' %}text-dorado{% endif %}">Mis pedidos</a>
         <div class="mt-2 pt-3 border-t border-white/15 flex items-center justify-between gap-3">
           <span class="flex items-center gap-2">
             <span class="w-8 h-8 rounded-full bg-dorado text-guinda-dark font-bold flex items-center justify-center">{{ user.username|first|upper }}</span>

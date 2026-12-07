@@ -1,0 +1,63 @@
+{% extends 'adopciones/base.html' %}
+
+{% block title %}Pedido {{ pedido.folio }} | Adopta Huellas{% endblock %}
+
+{% block content %}
+<div class="contenedor max-w-4xl py-10">
+  <a href="{% url 'mis_pedidos' %}" class="volver">
+    {% include 'adopciones/includes/icono.html' with nombre='atras' clase='w-4 h-4' %} Mis pedidos
+  </a>
+
+  <div class="mt-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+    <div>
+      <h1 class="titulo-pagina">Pedido <span class="font-mono">{{ pedido.folio }}</span></h1>
+      <p class="subtitulo-pagina">Comprado el {{ pedido.created_at|date:'d/m/Y \a \l\a\s H:i' }}</p>
+    </div>
+    <span class="etiqueta self-start sm:self-auto bg-emerald-50 text-emerald-700">
+      {% include 'adopciones/includes/icono.html' with nombre='check' clase='w-3.5 h-3.5' %}&nbsp;Compra confirmada
+    </span>
+  </div>
+
+  <div class="mt-8 tarjeta overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-stone-200 text-sm">
+        <thead class="bg-stone-50">
+          <tr>
+            <th class="th">Producto</th>
+            <th class="th text-right">Precio</th>
+            <th class="th text-right">Cantidad</th>
+            <th class="th text-right">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-stone-100">
+        {% for detalle in pedido.detalles.all %}
+          <tr>
+            <td class="td">
+              <div class="flex items-center gap-3">
+                {% if detalle.producto.imagen %}<img src="{{ detalle.producto.imagen.url }}" alt="" class="w-11 h-11 rounded-lg object-cover">
+                {% else %}<span class="inline-flex w-11 h-11 items-center justify-center rounded-lg bg-stone-100 text-stone-300">{% include 'adopciones/includes/icono.html' with nombre='bolsa' clase='w-5 h-5' %}</span>{% endif %}
+                <span class="font-semibold text-stone-900">{{ detalle.producto.nombre }}</span>
+              </div>
+            </td>
+            <td class="td text-right whitespace-nowrap">${{ detalle.precio_unitario }}</td>
+            <td class="td text-right">{{ detalle.cantidad }}</td>
+            <td class="td text-right font-semibold whitespace-nowrap">${{ detalle.subtotal }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot class="bg-stone-50">
+          <tr>
+            <td colspan="3" class="td text-right font-bold">Total</td>
+            <td class="td text-right font-titulo text-xl font-extrabold text-guinda whitespace-nowrap">${{ pedido.total }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="mt-6 flex flex-col sm:flex-row gap-3 sm:justify-end">
+    <a href="{% url 'mis_pedidos' %}" class="btn-secundario">Ver todos mis pedidos</a>
+    <a href="{% url 'product_list' %}" class="btn-primario">Seguir comprando</a>
+  </div>
+</div>
+{% endblock %}

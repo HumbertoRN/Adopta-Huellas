@@ -1,0 +1,49 @@
+{% extends 'adopciones/base.html' %}
+
+{% block title %}Mis pedidos | Adopta Huellas{% endblock %}
+
+{% block content %}
+<div class="contenedor py-10">
+  <h1 class="titulo-pagina">Mis pedidos</h1>
+  <p class="subtitulo-pagina">{{ page_obj.paginator.count }} compra{{ page_obj.paginator.count|pluralize }} realizada{{ page_obj.paginator.count|pluralize }}</p>
+
+  {% if page_obj.paginator.count %}
+    <div class="mt-8 tarjeta overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-stone-200 text-sm">
+          <thead class="bg-stone-50">
+            <tr>
+              <th class="th">Folio</th>
+              <th class="th">Fecha</th>
+              <th class="th text-right">Productos</th>
+              <th class="th text-right">Piezas</th>
+              <th class="th text-right">Total</th>
+              <th class="th text-right"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-100">
+          {% for pedido in page_obj %}
+            <tr class="hover:bg-stone-50/70">
+              <td class="td font-mono font-semibold text-stone-900">{{ pedido.folio }}</td>
+              <td class="td whitespace-nowrap">{{ pedido.created_at|date:'d/m/Y H:i' }}</td>
+              <td class="td text-right">{{ pedido.num_productos }}</td>
+              <td class="td text-right">{{ pedido.piezas }}</td>
+              <td class="td text-right font-bold text-stone-900 whitespace-nowrap">${{ pedido.total }}</td>
+              <td class="td text-right"><a href="{% url 'pedido_detalle' pedido.id %}" class="enlace">Ver detalle</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% include 'adopciones/includes/paginacion.html' with page_obj=page_obj filtros='' %}
+  {% else %}
+    <div class="mt-8 text-center py-16 px-6 tarjeta border-dashed">
+      <span class="inline-flex text-stone-300">{% include 'adopciones/includes/icono.html' with nombre='bolsa' clase='w-12 h-12' %}</span>
+      <h2 class="mt-3 text-lg font-bold text-stone-700">Aún no tienes compras</h2>
+      <p class="mt-1 text-stone-500">Cuando confirmes la compra de tu carrito aparecerá aquí.</p>
+      <a href="{% url 'product_list' %}" class="mt-6 btn-primario">Ir a la tienda</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

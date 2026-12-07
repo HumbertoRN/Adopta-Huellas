@@ -3,11 +3,13 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.shortcuts import redirect
+from django.db.models import Count, Prefetch, Sum
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import DetallePedido, ItemCarrito, Pedido
 from .stock import SinExistencias, descontar_existencias
+from .utils import paginar
 
 
 # ========== CONFIRMAR COMPRA (Lara) ==========
@@ -40,4 +42,26 @@ def checkout(request):
         return redirect('cart_detail')
 
     messages.success(request, f'¡Compra confirmada! Pedido {pedido.folio} por ${pedido.total}.')
-    return redirect('product_list')
+    return redirect('pedido_detalle', pk=pedido.pk)
+
+
+# ========== MIS PEDIDOS (Lara) ==========
+
+@login_required
+def mis_pedidos(request):
+    pedidos = (Pedido.objects.filter(usuario=request.user)
+               .annotate(num_productos=Count('detalles'), piezas=Sum('detalles__cantidad')))
+    return render(request, 'adopciones/pedidos/mis_pedidos.html', {
+        'page_obj': paginar(request, pedidos, 10),
+    })
+
+
+@login_required
+def pedido_detalle(request, pk):
+    # Solo se pueden ver los pedidos propios; los de otros usuarios dan 404
+    pedido = get_object_or_404(
+        Pedido.objects.prefetch_related(
+            Prefetch('detalles', queryset=DetallePedido.objects.select_related('producto'))),
+        pk=pk, usuario=request.user,
+    )
+    return render(request, 'adopciones/pedidos/pedido_detalle.html', {'pedido': pedido})

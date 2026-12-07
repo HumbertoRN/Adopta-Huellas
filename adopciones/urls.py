@@ -31,8 +31,10 @@ urlpatterns = [
     # Sprint 4: vaciar carrito (Said)
     path('carrito/vaciar/', views_tienda.clear_cart, name='cart_clear'),
 
-    # Sprint 5: confirmar compra (Lara)
+    # Sprint 5: confirmar compra y mis pedidos (Lara)
     path('carrito/comprar/', views_compras.checkout, name='checkout'),
+    path('mis-pedidos/', views_compras.mis_pedidos, name='mis_pedidos'),
+    path('mis-pedidos/<uuid:pk>/', views_compras.pedido_detalle, name='pedido_detalle'),
 
     # Panel
     path('dashboard/', views.dashboard, name='dashboard'),
