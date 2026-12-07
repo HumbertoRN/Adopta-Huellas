@@ -18,6 +18,7 @@
           <li><a href="{% url 'catalog_list' 'species' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-stone-600 hover:bg-stone-100">{% include 'adopciones/includes/icono.html' with nombre='capas' clase='w-4 h-4' %} Especies</a></li>
           <li><a href="{% url 'catalog_list' 'breeds' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-stone-600 hover:bg-stone-100">{% include 'adopciones/includes/icono.html' with nombre='etiqueta' clase='w-4 h-4' %} Razas</a></li>
           <li><a href="{% url 'user_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-stone-600 hover:bg-stone-100">{% include 'adopciones/includes/icono.html' with nombre='usuarios' clase='w-4 h-4' %} Usuarios</a></li>
+          <li><a href="{% url 'producto_admin_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-stone-600 hover:bg-stone-100">{% include 'adopciones/includes/icono.html' with nombre='bolsa' clase='w-4 h-4' %} Productos</a></li>
         {% endif %}
       </ul>
     </nav>
@@ -27,7 +28,8 @@
     <h1 class="titulo-pagina">{{ title }}</h1>
     <p class="subtitulo-pagina">{{ user.username }} · {{ user.get_role_display }}</p>
 
-    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <h2 class="mt-8 mb-4 font-titulo text-xl font-extrabold text-stone-900">Adopciones</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
       {% for card in cards %}
         <a href="{{ card.href }}" class="group tarjeta p-5 flex items-center gap-4 hover:border-guinda/30 hover:shadow-md transition-all">
           <span class="w-12 h-12 shrink-0 rounded-xl bg-guinda-light text-guinda flex items-center justify-center">
@@ -40,6 +42,58 @@
         </a>
       {% endfor %}
     </div>
+
+    {% if tienda_cards %}
+      <h2 class="mt-10 mb-4 font-titulo text-xl font-extrabold text-stone-900">Tienda</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        {% for card in tienda_cards %}
+          <a href="{{ card.href }}" class="group tarjeta p-5 flex items-center gap-4 hover:border-guinda/30 hover:shadow-md transition-all {% if card.aviso %}border-amber-300 bg-amber-50/40{% endif %}">
+            <span class="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center {% if card.aviso %}bg-amber-100 text-amber-700{% else %}bg-guinda-light text-guinda{% endif %}">
+              {% include 'adopciones/includes/icono.html' with nombre=card.icon clase='w-6 h-6' %}
+            </span>
+            <span class="min-w-0">
+              <span class="block font-titulo text-3xl font-extrabold text-stone-900 leading-none">{{ card.value }}</span>
+              <span class="mt-1.5 block text-sm text-stone-500 group-hover:text-guinda">{{ card.label }}</span>
+              {% if card.detalle %}<span class="block text-xs text-stone-400">{{ card.detalle }}</span>{% endif %}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+
+      <div class="mt-10 mb-4 flex items-center justify-between">
+        <h2 class="font-titulo text-xl font-extrabold text-stone-900">Productos por resurtir</h2>
+        <a href="{% url 'producto_admin_list' %}" class="text-sm enlace">Ver productos</a>
+      </div>
+      <div class="tarjeta overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-stone-200 text-sm">
+            <thead class="bg-stone-50">
+              <tr>
+                <th class="th">Producto</th>
+                <th class="th">Categoría</th>
+                <th class="th text-right">Existencias</th>
+                <th class="th">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+            {% for p in por_resurtir %}
+              <tr class="hover:bg-stone-50/70">
+                <td class="td font-semibold text-stone-900">{{ p.nombre }}</td>
+                <td class="td">{{ p.get_categoria_display }}</td>
+                <td class="td text-right font-semibold">{{ p.existencias }}</td>
+                <td class="td">
+                  {% if p.agotado %}<span class="etiqueta bg-red-50 text-red-700">Agotado</span>
+                  {% else %}<span class="etiqueta bg-amber-50 text-amber-700">Stock bajo</span>{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="px-6 py-10 text-center text-stone-500">Todos los productos tienen existencias suficientes.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
 
     <div class="mt-10 mb-4 flex items-center justify-between">
       <h2 class="font-titulo text-xl font-extrabold text-stone-900">Solicitudes recientes</h2>

@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from .estadisticas import productos_por_resurtir, resumen_mascotas, resumen_solicitudes, resumen_tienda
 from .forms import (
     AdoptionRequestForm, BreedForm, PetForm, RegisterForm, ShelterForm, SpeciesForm, UserRoleForm,
 )
@@ -144,24 +145,43 @@ def dashboard(request):
         requests_qs = requests_qs.filter(pet__shelter=shelter)
         adoptions = adoptions.filter(request__pet__shelter=shelter)
 
+    mascotas = resumen_mascotas(pets)
+    solicitudes = resumen_solicitudes(requests_qs)
     cards = [
-        {'label': 'Mascotas registradas', 'value': pets.count(), 'icon': 'huella', 'href': reverse('pet_list')},
-        {'label': 'Disponibles', 'value': pets.filter(adoption_status='AVAILABLE').count(), 'icon': 'casa', 'href': reverse('pet_list')},
-        {'label': 'Adoptadas', 'value': pets.filter(adoption_status='ADOPTED').count(), 'icon': 'corazon', 'href': reverse('pet_list')},
-        {'label': 'Solicitudes pendientes', 'value': requests_qs.filter(status='PENDING').count(), 'icon': 'lista', 'href': reverse('shelter_requests')},
-        {'label': 'Solicitudes totales', 'value': requests_qs.count(), 'icon': 'enviado', 'href': reverse('shelter_requests')},
+        {'label': 'Mascotas registradas', 'value': mascotas['total'], 'icon': 'huella', 'href': reverse('pet_list')},
+        {'label': 'Disponibles', 'value': mascotas['disponibles'], 'icon': 'casa', 'href': reverse('pet_list') + '?status=AVAILABLE'},
+        {'label': 'Adoptadas', 'value': mascotas['adoptadas'], 'icon': 'corazon', 'href': reverse('pet_list') + '?status=ADOPTED'},
+        {'label': 'Solicitudes pendientes', 'value': solicitudes['pendientes'], 'icon': 'lista', 'href': reverse('shelter_requests') + '?status=PENDING'},
+        {'label': 'Solicitudes totales', 'value': solicitudes['total'], 'icon': 'enviado', 'href': reverse('shelter_requests')},
         {'label': 'Adopciones concretadas', 'value': adoptions.count(), 'icon': 'check', 'href': reverse('shelter_requests')},
     ]
+
+    tienda_cards = []
+    por_resurtir = []
     if admin:
         cards += [
-            {'label': 'Usuarios', 'value': User.objects.count(), 'icon': 'usuarios', 'href': reverse('user_list')},
+            {'label': 'Usuarios registrados', 'value': User.objects.count(), 'icon': 'usuarios', 'href': reverse('user_list')},
             {'label': 'Refugios', 'value': Shelter.objects.count(), 'icon': 'edificio', 'href': reverse('catalog_list', args=['shelters'])},
             {'label': 'Especies', 'value': Species.objects.count(), 'icon': 'capas', 'href': reverse('catalog_list', args=['species'])},
             {'label': 'Razas', 'value': Breed.objects.count(), 'icon': 'etiqueta', 'href': reverse('catalog_list', args=['breeds'])},
         ]
+        tienda = resumen_tienda()
+        productos_url = reverse('producto_admin_list')
+        tienda_cards = [
+            {'label': 'Productos registrados', 'value': tienda['total'], 'icon': 'bolsa', 'href': productos_url},
+            {'label': 'Categorías', 'value': tienda['categorias'], 'icon': 'capas', 'href': reverse('product_list')},
+            {'label': 'Con existencias', 'value': tienda['con_existencias'], 'icon': 'check', 'href': productos_url + '?estado=disponible'},
+            {'label': 'Stock bajo', 'value': tienda['stock_bajo'], 'icon': 'alerta', 'href': productos_url + '?estado=bajo', 'aviso': tienda['stock_bajo'] > 0},
+            {'label': 'Agotados', 'value': tienda['agotados'], 'icon': 'alerta', 'href': productos_url + '?estado=agotado', 'aviso': tienda['agotados'] > 0},
+            {'label': 'Ventas realizadas', 'value': tienda['ventas'], 'icon': 'carrito', 'href': productos_url,
+             'detalle': f"${tienda['ingresos']:,.2f} · {tienda['piezas_vendidas']} piezas"},
+        ]
+        por_resurtir = productos_por_resurtir()
 
     return render(request, 'adopciones/dashboard.html', {
         'cards': cards,
+        'tienda_cards': tienda_cards,
+        'por_resurtir': por_resurtir,
         'recent_requests': requests_qs.order_by('-request_date')[:5],
         'title': 'Panel de administración' if admin else f'Panel de {request.user.shelter.name}',
     })
