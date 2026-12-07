@@ -124,12 +124,16 @@ def _item_del_usuario(request, pk):
 def cart_detail(request):
     carrito, _ = Carrito.objects.get_or_create(usuario=request.user)
     items = list(carrito.items.select_related('producto'))
+    # Las existencias pueden cambiar después de agregar al carrito: se revisa cada producto
+    for item in items:
+        item.problema = validar_cantidad(item.producto, item.cantidad)
     total = sum((item.subtotal for item in items), 0)
     return render(request, 'adopciones/carrito/carrito.html', {
         'items': items,
         'subtotal_general': total,
         'total': total,
         'cantidad_productos': sum(item.cantidad for item in items),
+        'hay_problemas': any(item.problema for item in items),
     })
 
 
@@ -177,8 +181,8 @@ def product_detail(request, pk):
 
     en_carrito = 0
     if request.user.is_authenticated:
-        item = ItemCarrito.objects.filter(carrito__usuario=request.user, producto=producto).first()
-        en_carrito = item.cantidad if item else 0
+        en_carrito = (ItemCarrito.objects.filter(carrito__usuario=request.user, producto=producto)
+                      .values_list('cantidad', flat=True).first()) or 0
 
     relacionados = (Producto.objects.filter(disponible=True, categoria=producto.categoria)
                     .exclude(pk=producto.pk)[:4])
@@ -186,6 +190,7 @@ def product_detail(request, pk):
     return render(request, 'adopciones/tienda/producto_detalle.html', {
         'producto': producto,
         'en_carrito': en_carrito,
+        'tope_alcanzado': en_carrito >= producto.existencias > 0,
         'relacionados': relacionados,
     })
 

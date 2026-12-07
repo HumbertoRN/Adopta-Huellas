@@ -8,11 +8,17 @@
   <h1 class="titulo-pagina">Mi carrito</h1>
 
   {% if items %}
+  {% if hay_problemas %}
+    <div class="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert">
+      <span class="mt-0.5 shrink-0">{% include 'adopciones/includes/icono.html' with nombre='alerta' clase='w-4 h-4' %}</span>
+      <p>Algunos productos cambiaron de existencias. Ajusta las cantidades marcadas para poder confirmar la compra.</p>
+    </div>
+  {% endif %}
   <div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
 
     <ul class="lg:col-span-2 tarjeta divide-y divide-stone-100">
       {% for item in items %}
-        <li class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+        <li class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 {% if item.problema %}bg-red-50/40{% endif %}">
           <a href="{% url 'product_detail' item.producto.id %}" class="flex items-center gap-4 flex-1 min-w-0">
             {% if item.producto.imagen %}
               <img src="{{ item.producto.imagen.url }}" alt="{{ item.producto.nombre }}" class="w-20 h-20 shrink-0 rounded-xl object-cover">
@@ -22,6 +28,13 @@
             <span class="min-w-0">
               <span class="block font-semibold text-stone-900 hover:text-guinda truncate">{{ item.producto.nombre }}</span>
               <span class="block text-sm text-stone-500">${{ item.precio_unitario }} c/u · {{ item.producto.existencias }} disponibles</span>
+              {% if item.problema %}
+                <span class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-red-600">
+                  {% include 'adopciones/includes/icono.html' with nombre='alerta' clase='w-3.5 h-3.5' %} {{ item.problema }}
+                </span>
+              {% elif item.producto.stock_bajo %}
+                <span class="mt-1 block text-xs font-semibold text-amber-700">¡Quedan pocas piezas!</span>
+              {% endif %}
             </span>
           </a>
 
