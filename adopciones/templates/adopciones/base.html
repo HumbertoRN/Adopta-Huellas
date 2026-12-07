@@ -74,6 +74,7 @@
         {% endif %}
         {% if is_admin %}
           <a href="{% url 'user_list' %}" class="nav-link {% if u == 'user_list' or u == 'user_update' %}nav-link-activo{% endif %}">Usuarios</a>
+          <a href="{% url 'producto_admin_list' %}" class="nav-link {% if u == 'producto_admin_list' or u == 'producto_create' or u == 'producto_update' or u == 'producto_delete' %}nav-link-activo{% endif %}">Productos</a>
         {% endif %}
         {% if user.role == 'ADOPTER' %}
           <a href="{% url 'my_requests' %}" class="nav-link {% if u == 'my_requests' or u == 'request_update' %}nav-link-activo{% endif %}">Mis solicitudes</a>
@@ -132,6 +133,7 @@
         {% endif %}
         {% if is_admin %}
           <a href="{% url 'user_list' %}" class="py-2.5 {% if u == 'user_list' %}text-dorado{% endif %}">Usuarios</a>
+          <a href="{% url 'producto_admin_list' %}" class="py-2.5 {% if u == 'producto_admin_list' %}text-dorado{% endif %}">Productos</a>
         {% endif %}
         {% if user.role == 'ADOPTER' %}
           <a href="{% url 'my_requests' %}" class="py-2.5 {% if u == 'my_requests' %}text-dorado{% endif %}">Mis solicitudes</a>
