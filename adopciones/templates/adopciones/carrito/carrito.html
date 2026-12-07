@@ -72,7 +72,21 @@
         <div class="flex justify-between"><dt class="text-stone-500">Subtotal</dt><dd class="font-medium">${{ subtotal_general }}</dd></div>
         <div class="flex justify-between pt-4 border-t border-stone-200 text-base font-bold"><dt>Total</dt><dd class="text-guinda text-xl">${{ total }}</dd></div>
       </dl>
-      <a href="{% url 'product_list' %}" class="mt-6 btn-contorno w-full">Seguir comprando</a>
+      {% if hay_problemas %}
+        <button disabled class="mt-6 btn w-full py-3 text-base bg-stone-100 text-stone-400" title="Ajusta las cantidades marcadas">
+          Confirmar compra
+        </button>
+        <p class="mt-2 text-xs text-center text-red-600">Ajusta las cantidades marcadas en rojo.</p>
+      {% else %}
+        <form method="POST" action="{% url 'checkout' %}" class="mt-6"
+              onsubmit="return confirm('¿Confirmar la compra por ${{ total }}?');">
+          {% csrf_token %}
+          <button class="btn-primario w-full py-3 text-base">
+            {% include 'adopciones/includes/icono.html' with nombre='check' clase='w-5 h-5' %} Confirmar compra
+          </button>
+        </form>
+      {% endif %}
+      <a href="{% url 'product_list' %}" class="mt-2 btn-contorno w-full">Seguir comprando</a>
       <form method="POST" action="{% url 'cart_clear' %}" class="mt-2"
             onsubmit="return confirm('¿Vaciar todo el carrito?');">
         {% csrf_token %}

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_tienda
+from . import views, views_compras, views_tienda
 
 urlpatterns = [
     # Público y login
@@ -30,6 +30,9 @@ urlpatterns = [
 
     # Sprint 4: vaciar carrito (Said)
     path('carrito/vaciar/', views_tienda.clear_cart, name='cart_clear'),
+
+    # Sprint 5: confirmar compra (Lara)
+    path('carrito/comprar/', views_compras.checkout, name='checkout'),
 
     # Panel
     path('dashboard/', views.dashboard, name='dashboard'),

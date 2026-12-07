@@ -276,3 +276,39 @@ class ItemCarrito(models.Model):
             return Decimal('0.00')
         return self.precio_unitario * self.cantidad
 
+
+# PEDIDO (se crea cuando el usuario confirma la compra del carrito)
+
+class Pedido(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='pedidos')
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Pedido {self.folio} de {self.usuario.username}"
+
+    @property
+    def folio(self):
+        return str(self.id)[:8].upper()
+
+
+# DETALLE_PEDIDO (productos de cada pedido, con el precio con el que se vendieron)
+
+class DetallePedido(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    pedido = models.ForeignKey('Pedido', on_delete=models.CASCADE, related_name='detalles')
+    # PROTECT: un producto que ya se vendió no se puede borrar (se marca como no disponible)
+    producto = models.ForeignKey('Producto', on_delete=models.PROTECT, related_name='ventas')
+    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.cantidad} x {self.producto.nombre}"
+
+    @property
+    def subtotal(self):
+        return self.precio_unitario * self.cantidad

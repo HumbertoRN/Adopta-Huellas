@@ -117,3 +117,20 @@ class CarritoAdmin(admin.ModelAdmin):
 class ItemCarritoAdmin(admin.ModelAdmin):
     list_display = ('carrito', 'producto', 'cantidad', 'precio_unitario', 'subtotal', 'added_at')
     search_fields = ('carrito__usuario__username', 'producto__nombre')
+
+# PEDIDO Y DETALLE_PEDIDO
+from .models import DetallePedido, Pedido
+
+class DetallePedidoInline(admin.TabularInline):
+    model = DetallePedido
+    extra = 0
+    fields = ('producto', 'cantidad', 'precio_unitario', 'subtotal')
+    readonly_fields = ('producto', 'cantidad', 'precio_unitario', 'subtotal')
+    can_delete = False
+
+@admin.register(Pedido)
+class PedidoAdmin(admin.ModelAdmin):
+    list_display = ('folio', 'usuario', 'total', 'created_at')
+    list_filter = ('created_at',)
+    search_fields = ('usuario__username',)
+    inlines = [DetallePedidoInline]
