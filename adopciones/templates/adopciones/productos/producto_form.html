@@ -1,0 +1,35 @@
+{% extends 'adopciones/base.html' %}
+
+{% block title %}{{ title }} | Adopta Huellas{% endblock %}
+
+{% block content %}
+<div class="contenedor max-w-3xl py-10">
+  <a href="{% url 'producto_admin_list' %}" class="volver">
+    {% include 'adopciones/includes/icono.html' with nombre='atras' clase='w-4 h-4' %} Volver a productos
+  </a>
+
+  <h1 class="mt-4 titulo-pagina">{{ title }}</h1>
+
+  <div class="mt-6 tarjeta p-6 sm:p-8">
+    {% if producto.imagen %}
+      <div class="mb-6 pb-6 border-b border-stone-100 flex items-center gap-4">
+        <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}" class="w-20 h-20 rounded-xl object-cover">
+        <div class="text-sm">
+          <p class="font-semibold text-stone-800">Imagen actual</p>
+          <p class="text-stone-500">Sube otra abajo si quieres cambiarla.</p>
+        </div>
+      </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% include 'adopciones/includes/form_fields.html' with form=form %}
+
+      <div class="mt-8 pt-6 border-t border-stone-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <a href="{% url 'producto_admin_list' %}" class="btn-secundario">Cancelar</a>
+        <button type="submit" class="btn-primario">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

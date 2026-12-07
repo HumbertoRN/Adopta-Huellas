@@ -4,7 +4,7 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import AdoptionRequest, Breed, Pet, Shelter, Species, User
+from .models import AdoptionRequest, Breed, Pet, Producto, Shelter, Species, User
 from .permissions import is_admin
 
 
@@ -229,3 +229,52 @@ class UserRoleForm(StyledFormMixin, forms.ModelForm):
         if role != 'SHELTER_ADMIN':
             cleaned['shelter'] = None
         return cleaned
+
+
+# ===== Tienda =====
+
+class ProductoForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Producto
+        fields = ['nombre', 'categoria', 'precio', 'existencias', 'disponible', 'descripcion', 'imagen']
+        labels = {
+            'nombre': 'Nombre del producto',
+            'categoria': 'Categoría',
+            'precio': 'Precio (MXN)',
+            'existencias': 'Existencias',
+            'disponible': 'Visible en la tienda',
+            'descripcion': 'Descripción',
+            'imagen': 'Imagen',
+        }
+        help_texts = {
+            'existencias': f'Con {Producto.STOCK_BAJO} piezas o menos se marca como "stock bajo".',
+            'imagen': 'JPG, PNG o WEBP. Máximo 5 MB.',
+        }
+        widgets = {
+            'precio': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
+            'existencias': forms.NumberInput(attrs={'min': 0}),
+            'descripcion': forms.Textarea(),
+        }
+        error_messages = {
+            'existencias': {'min_value': 'Las existencias no pueden ser negativas.'},
+        }
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data['nombre'].strip()
+        if len(nombre) < 3:
+            raise forms.ValidationError('El nombre debe tener al menos 3 caracteres.')
+        if Producto.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Ya existe un producto con ese nombre.')
+        return nombre
+
+    def clean_precio(self):
+        precio = self.cleaned_data['precio']
+        if precio is not None and precio <= 0:
+            raise forms.ValidationError('El precio debe ser mayor a 0.')
+        return precio
+
+    def clean_imagen(self):
+        imagen = self.cleaned_data.get('imagen')
+        if imagen and imagen.size > settings.MAX_UPLOAD_SIZE:
+            raise forms.ValidationError('La imagen pesa más de 5 MB.')
+        return imagen

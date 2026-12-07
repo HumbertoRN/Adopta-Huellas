@@ -1,0 +1,85 @@
+{% extends 'adopciones/base.html' %}
+
+{% block title %}Productos | Adopta Huellas{% endblock %}
+
+{% block content %}
+<div class="contenedor py-10">
+
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+    <div>
+      <h1 class="titulo-pagina">Productos</h1>
+      <p class="subtitulo-pagina">{{ page_obj.paginator.count }} producto{{ page_obj.paginator.count|pluralize }} con estos filtros</p>
+    </div>
+    <a href="{% url 'producto_create' %}" class="btn-primario">
+      {% include 'adopciones/includes/icono.html' with nombre='mas' clase='w-4 h-4' %} Registrar producto
+    </a>
+  </div>
+
+  <form method="GET" class="flex flex-col md:flex-row gap-3 mb-6">
+    <div class="relative flex-1">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400">{% include 'adopciones/includes/icono.html' with nombre='buscar' clase='w-4 h-4' %}</span>
+      <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Buscar por nombre" class="campo pl-9" aria-label="Buscar por nombre">
+    </div>
+    <select name="categoria" class="campo md:w-48" aria-label="Categoría">
+      <option value="">Todas las categorías</option>
+      {% for value, label in categorias %}
+        <option value="{{ value }}" {% if request.GET.categoria == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="estado" class="campo md:w-48" aria-label="Existencias">
+      <option value="">Todas las existencias</option>
+      {% for value, label in estados %}
+        <option value="{{ value }}" {% if request.GET.estado == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn-contorno">Filtrar</button>
+    {% if filtros %}<a href="{% url 'producto_admin_list' %}" class="btn-secundario">Limpiar</a>{% endif %}
+  </form>
+
+  <div class="tarjeta overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-stone-200 text-sm">
+        <thead class="bg-stone-50">
+          <tr>
+            <th class="th">Producto</th>
+            <th class="th">Categoría</th>
+            <th class="th text-right">Precio</th>
+            <th class="th text-right">Existencias</th>
+            <th class="th text-right">Vendidos</th>
+            <th class="th">Estado</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-stone-100">
+        {% for p in page_obj %}
+          <tr class="hover:bg-stone-50/70">
+            <td class="td">
+              <div class="flex items-center gap-3">
+                {% if p.imagen %}<img src="{{ p.imagen.url }}" alt="" class="w-11 h-11 rounded-lg object-cover">
+                {% else %}<span class="inline-flex w-11 h-11 items-center justify-center rounded-lg bg-stone-100 text-stone-300">{% include 'adopciones/includes/icono.html' with nombre='bolsa' clase='w-5 h-5' %}</span>{% endif %}
+                <span>
+                  <span class="block font-semibold text-stone-900">{{ p.nombre }}</span>
+                  {% if not p.disponible %}<span class="block text-xs text-stone-400">Oculto en la tienda</span>{% endif %}
+                </span>
+              </div>
+            </td>
+            <td class="td">{{ p.get_categoria_display }}</td>
+            <td class="td text-right whitespace-nowrap">${{ p.precio }}</td>
+            <td class="td text-right font-semibold">{{ p.existencias }}</td>
+            <td class="td text-right">{{ p.vendidos }}</td>
+            <td class="td">
+              {% if p.agotado %}<span class="etiqueta bg-red-50 text-red-700">Agotado</span>
+              {% elif p.stock_bajo %}<span class="etiqueta bg-amber-50 text-amber-700">Stock bajo</span>
+              {% else %}<span class="etiqueta bg-emerald-50 text-emerald-700">Con existencias</span>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="px-6 py-12 text-center text-stone-500">No hay productos con estos filtros.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include 'adopciones/includes/paginacion.html' with page_obj=page_obj filtros=filtros %}
+</div>
+{% endblock %}

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_compras, views_tienda
+from . import views, views_compras, views_productos, views_tienda
 
 urlpatterns = [
     # Público y login
@@ -55,6 +55,10 @@ urlpatterns = [
     path('manage/users/', views.user_list, name='user_list'),
     path('manage/users/<uuid:pk>/edit/', views.user_update, name='user_update'),
     path('manage/users/<uuid:pk>/delete/', views.user_delete, name='user_delete'),
+
+    # Sprint 5: administrar productos (Mariano)
+    path('manage/productos/', views_productos.producto_admin_list, name='producto_admin_list'),
+    path('manage/productos/new/', views_productos.producto_create, name='producto_create'),
 
     # Refugios, especies y razas (SIEMPRE al final por el <str:kind>)
     path('manage/<str:kind>/', views.catalog_list, name='catalog_list'),
