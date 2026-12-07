@@ -210,12 +210,23 @@ class Producto(models.Model):
     class Meta:
         ordering = ['nombre']
 
+    # Con esta cantidad o menos el producto se considera con "stock bajo"
+    STOCK_BAJO = 5
+
     def __str__(self):
         return self.nombre
 
     @property
     def se_puede_comprar(self):
         return self.disponible and self.existencias > 0
+
+    @property
+    def agotado(self):
+        return self.existencias == 0
+
+    @property
+    def stock_bajo(self):
+        return 0 < self.existencias <= self.STOCK_BAJO
 
 
 # CARRITO (uno por usuario)
@@ -261,4 +272,7 @@ class ItemCarrito(models.Model):
 
     @property
     def subtotal(self):
+        if self.precio_unitario is None or self.cantidad is None:
+            return Decimal('0.00')
         return self.precio_unitario * self.cantidad
+

@@ -9,6 +9,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from .models import Carrito, ItemCarrito, Producto
+from .stock import producto_bloqueado, validar_cantidad
 from .utils import filtros_sin_pagina, paginar
 
 PRODUCTOS_POR_PAGINA = 8
@@ -84,26 +85,27 @@ def product_list(request):
 @login_required
 @require_POST
 def add_to_cart(request, pk):
-    producto = get_object_or_404(Producto, pk=pk)
-
-    if not producto.se_puede_comprar:
-        messages.error(request, f'"{producto.nombre}" no está disponible por el momento.')
-        return _volver(request)
-
+    get_object_or_404(Producto, pk=pk)
     carrito, _ = Carrito.objects.get_or_create(usuario=request.user)
 
     with transaction.atomic():
-        item, creado = ItemCarrito.objects.select_for_update().get_or_create(
-            carrito=carrito,
-            producto=producto,
-            defaults={'cantidad': 1, 'precio_unitario': producto.precio},
-        )
-        if not creado:
-            if item.cantidad + 1 > producto.existencias:
-                messages.warning(request, f'Ya tienes las {producto.existencias} piezas disponibles de "{producto.nombre}" en tu carrito.')
-                return _volver(request)
-            item.cantidad += 1
+        producto = producto_bloqueado(pk)
+        item = ItemCarrito.objects.filter(carrito=carrito, producto=producto).first()
+        nueva_cantidad = item.cantidad + 1 if item else 1
+
+        error = validar_cantidad(producto, nueva_cantidad)
+        if error:
+            if item and producto.se_puede_comprar:
+                error = f'Ya tienes las {producto.existencias} piezas disponibles de "{producto.nombre}" en tu carrito.'
+            messages.warning(request, error)
+            return _volver(request)
+
+        if item:
+            item.cantidad = nueva_cantidad
             item.save(update_fields=['cantidad'])
+        else:
+            ItemCarrito.objects.create(carrito=carrito, producto=producto,
+                                       cantidad=1, precio_unitario=producto.precio)
 
     messages.success(request, f'"{producto.nombre}" se agregó a tu carrito.')
     return _volver(request)
@@ -148,10 +150,9 @@ def update_quantity(request, pk):
             messages.error(request, 'Escribe una cantidad válida.')
             return redirect('cart_detail')
 
-    if nueva < 1:
-        messages.error(request, 'La cantidad mínima es 1. Para quitar el producto usa el botón de eliminar.')
-    elif nueva > item.producto.existencias:
-        messages.error(request, f'Solo hay {item.producto.existencias} piezas disponibles de "{item.producto.nombre}".')
+    error = validar_cantidad(item.producto, nueva)
+    if error:
+        messages.error(request, error)
     else:
         item.cantidad = nueva
         item.save(update_fields=['cantidad'])
